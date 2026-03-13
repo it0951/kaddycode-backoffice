@@ -29,6 +29,22 @@ export default function DashboardPage() {
         navigate('/login');
     };
 
+    const totalUsers = users.length;
+    const adminUsers = users.filter((u) => u.role === 'ADMIN').length;
+    const activeUsers = users.filter((u) => u.active).length;
+
+    const handleToggleActive = async (id: number) => {
+        await api.patch(`/users/${id}/toggle-active`);
+        const res = await api.get('/users');
+        setUsers(res.data);
+    };
+
+    const handleRoleChange = async (id: number, role: string) => {
+        await api.patch(`/users/${id}/role`, { role });
+        const res = await api.get('/users');
+        setUsers(res.data);
+    };
+
     return (
         <div style={styles.container}>
             {/* 사이드바 */}
@@ -46,10 +62,36 @@ export default function DashboardPage() {
             {/* 메인 */}
             <main style={styles.main}>
                 <div style={styles.header}>
-                    <h1 style={styles.pageTitle}>사용자 관리</h1>
+                    <h1 style={styles.pageTitle}>대시보드</h1>
                 </div>
 
+                {/* 통계 위젯 */}
+                <div style={styles.statsGrid}>
+                    <div style={styles.statCard}>
+                        <div style={styles.statIcon}>👥</div>
+                        <div style={styles.statValue}>{totalUsers}</div>
+                        <div style={styles.statLabel}>전체 사용자</div>
+                    </div>
+                    <div style={styles.statCard}>
+                        <div style={styles.statIcon}>🛡️</div>
+                        <div style={styles.statValue}>{adminUsers}</div>
+                        <div style={styles.statLabel}>관리자</div>
+                    </div>
+                    <div style={styles.statCard}>
+                        <div style={styles.statIcon}>✅</div>
+                        <div style={styles.statValue}>{activeUsers}</div>
+                        <div style={styles.statLabel}>활성 사용자</div>
+                    </div>
+                    <div style={styles.statCard}>
+                        <div style={styles.statIcon}>🚫</div>
+                        <div style={styles.statValue}>{totalUsers - activeUsers}</div>
+                        <div style={styles.statLabel}>비활성 사용자</div>
+                    </div>
+                </div>
+
+                {/* 사용자 목록 */}
                 <div style={styles.card}>
+                    <h2 style={styles.cardTitle}>사용자 목록</h2>
                     <table style={styles.table}>
                         <thead>
                         <tr>
@@ -59,6 +101,7 @@ export default function DashboardPage() {
                             <th style={styles.th}>권한</th>
                             <th style={styles.th}>상태</th>
                             <th style={styles.th}>가입일</th>
+                            <th style={styles.th}>관리</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -68,16 +111,27 @@ export default function DashboardPage() {
                                 <td style={styles.td}>{user.name}</td>
                                 <td style={styles.td}>{user.email}</td>
                                 <td style={styles.td}>
-                    <span style={user.role === 'ADMIN' ? styles.badgeAdmin : styles.badgeUser}>
-                      {user.role}
-                    </span>
+                                    <select
+                                        value={user.role}
+                                        onChange={(e) => handleRoleChange(user.id, e.target.value)}
+                                        style={user.role === 'ADMIN' ? styles.selectAdmin : styles.selectUser}
+                                    >
+                                        <option value="ADMIN">ADMIN</option>
+                                        <option value="USER">USER</option>
+                                    </select>
                                 </td>
                                 <td style={styles.td}>
-                    <span style={user.active ? styles.badgeActive : styles.badgeInactive}>
+                    <span
+                        style={user.active ? styles.badgeActive : styles.badgeInactive}
+                        onClick={() => handleToggleActive(user.id)}
+                    >
                       {user.active ? '활성' : '비활성'}
                     </span>
                                 </td>
                                 <td style={styles.td}>{new Date(user.createdAt).toLocaleDateString('ko-KR')}</td>
+                                <td style={styles.td}>
+                                    <button style={styles.actionBtn}>상세</button>
+                                </td>
                             </tr>
                         ))}
                         </tbody>
@@ -155,6 +209,7 @@ const styles: Record<string, React.CSSProperties> = {
     main: {
         flex: 1,
         padding: '32px',
+        overflowY: 'auto',
     },
     header: {
         marginBottom: '24px',
@@ -165,12 +220,45 @@ const styles: Record<string, React.CSSProperties> = {
         color: '#1a1a2e',
         margin: 0,
     },
+    statsGrid: {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(4, 1fr)',
+        gap: '16px',
+        marginBottom: '24px',
+    },
+    statCard: {
+        background: '#ffffff',
+        borderRadius: '16px',
+        padding: '24px',
+        boxShadow: '0 2px 16px rgba(30, 111, 255, 0.06)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '8px',
+    },
+    statIcon: {
+        fontSize: '24px',
+    },
+    statValue: {
+        fontSize: '32px',
+        fontWeight: '700',
+        color: '#1E6FFF',
+    },
+    statLabel: {
+        fontSize: '13px',
+        color: '#888',
+    },
     card: {
         background: '#ffffff',
         borderRadius: '16px',
         padding: '24px',
         boxShadow: '0 2px 16px rgba(30, 111, 255, 0.06)',
         overflowX: 'auto',
+    },
+    cardTitle: {
+        fontSize: '16px',
+        fontWeight: '700',
+        color: '#1a1a2e',
+        margin: '0 0 20px',
     },
     table: {
         width: '100%',
@@ -192,21 +280,25 @@ const styles: Record<string, React.CSSProperties> = {
         fontSize: '14px',
         color: '#1a1a2e',
     },
-    badgeAdmin: {
-        padding: '4px 10px',
+    selectAdmin: {
+        padding: '4px 8px',
         borderRadius: '20px',
         background: '#EEF3FF',
         color: '#1E6FFF',
         fontSize: '12px',
         fontWeight: '600',
+        border: 'none',
+        cursor: 'pointer',
     },
-    badgeUser: {
-        padding: '4px 10px',
+    selectUser: {
+        padding: '4px 8px',
         borderRadius: '20px',
         background: '#f5f5f5',
         color: '#888',
         fontSize: '12px',
         fontWeight: '600',
+        border: 'none',
+        cursor: 'pointer',
     },
     badgeActive: {
         padding: '4px 10px',
@@ -215,6 +307,7 @@ const styles: Record<string, React.CSSProperties> = {
         color: '#00b96b',
         fontSize: '12px',
         fontWeight: '600',
+        cursor: 'pointer',
     },
     badgeInactive: {
         padding: '4px 10px',
@@ -223,5 +316,16 @@ const styles: Record<string, React.CSSProperties> = {
         color: '#ff4d4f',
         fontSize: '12px',
         fontWeight: '600',
+        cursor: 'pointer',
+    },
+    actionBtn: {
+        padding: '6px 14px',
+        borderRadius: '8px',
+        background: '#EEF3FF',
+        color: '#1E6FFF',
+        fontSize: '13px',
+        fontWeight: '600',
+        border: 'none',
+        cursor: 'pointer',
     },
 };
