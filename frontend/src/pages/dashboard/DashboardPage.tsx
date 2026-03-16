@@ -1,6 +1,8 @@
+// src/pages/dashboard/DashboardPage.tsx
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
+import Sidebar from '../../components/common/Sidebar';
 
 interface User {
     id: number;
@@ -24,14 +26,10 @@ export default function DashboardPage() {
         api.get('/users').then((res) => setUsers(res.data));
     }, [navigate]);
 
-    const handleLogout = () => {
-        localStorage.removeItem('token');
-        navigate('/login');
-    };
-
     const totalUsers = users.length;
     const adminUsers = users.filter((u) => u.role === 'ADMIN').length;
     const activeUsers = users.filter((u) => u.active).length;
+    const inactiveUsers = totalUsers - activeUsers;
 
     const handleToggleActive = async (id: number) => {
         await api.patch(`/users/${id}/toggle-active`);
@@ -45,71 +43,75 @@ export default function DashboardPage() {
         setUsers(res.data);
     };
 
+    const stats = [
+        { icon: '👥', value: totalUsers, label: '전체 사용자', color: '#1E6FFF', bg: '#EEF3FF' },
+        { icon: '🛡️', value: adminUsers, label: '관리자', color: '#7c3aed', bg: '#f3f0ff' },
+        { icon: '✅', value: activeUsers, label: '활성 사용자', color: '#00b96b', bg: '#e6f9f0' },
+        { icon: '🚫', value: inactiveUsers, label: '비활성 사용자', color: '#ff4d4f', bg: '#fff1f0' },
+    ];
+
     return (
         <div style={styles.container}>
-            {/* 사이드바 */}
-            <aside style={styles.sidebar}>
-                <div style={styles.logoArea}>
-                    <div style={styles.logoBadge}>U</div>
-                    <span style={styles.logoText}>UstraCode</span>
-                </div>
-                <nav style={styles.nav}>
-                    <div style={styles.navItemActive}>👥 사용자 관리</div>
-                </nav>
-                <button style={styles.logoutBtn} onClick={handleLogout}>로그아웃</button>
-            </aside>
+            <Sidebar />
 
-            {/* 메인 */}
             <main style={styles.main}>
+                {/* 헤더 */}
                 <div style={styles.header}>
-                    <h1 style={styles.pageTitle}>대시보드</h1>
+                    <div>
+                        <h1 style={styles.pageTitle}>대시보드</h1>
+                        <p style={styles.pageSubtitle}>사용자 현황을 한눈에 확인하세요</p>
+                    </div>
                 </div>
 
-                {/* 통계 위젯 */}
+                {/* 통계 카드 */}
                 <div style={styles.statsGrid}>
-                    <div style={styles.statCard}>
-                        <div style={styles.statIcon}>👥</div>
-                        <div style={styles.statValue}>{totalUsers}</div>
-                        <div style={styles.statLabel}>전체 사용자</div>
-                    </div>
-                    <div style={styles.statCard}>
-                        <div style={styles.statIcon}>🛡️</div>
-                        <div style={styles.statValue}>{adminUsers}</div>
-                        <div style={styles.statLabel}>관리자</div>
-                    </div>
-                    <div style={styles.statCard}>
-                        <div style={styles.statIcon}>✅</div>
-                        <div style={styles.statValue}>{activeUsers}</div>
-                        <div style={styles.statLabel}>활성 사용자</div>
-                    </div>
-                    <div style={styles.statCard}>
-                        <div style={styles.statIcon}>🚫</div>
-                        <div style={styles.statValue}>{totalUsers - activeUsers}</div>
-                        <div style={styles.statLabel}>비활성 사용자</div>
-                    </div>
+                    {stats.map((s) => (
+                        <div key={s.label} style={styles.statCard}>
+                            <div style={{ ...styles.statIconWrap, background: s.bg }}>
+                                <span style={styles.statIcon}>{s.icon}</span>
+                            </div>
+                            <div style={styles.statInfo}>
+                                <div style={{ ...styles.statValue, color: s.color }}>{s.value}</div>
+                                <div style={styles.statLabel}>{s.label}</div>
+                            </div>
+                        </div>
+                    ))}
                 </div>
 
                 {/* 사용자 목록 */}
                 <div style={styles.card}>
-                    <h2 style={styles.cardTitle}>사용자 목록</h2>
+                    <div style={styles.cardHeader}>
+                        <h2 style={styles.cardTitle}>사용자 목록</h2>
+                        <span style={styles.cardBadge}>총 {totalUsers}명</span>
+                    </div>
                     <table style={styles.table}>
                         <thead>
-                        <tr>
+                        <tr style={styles.theadRow}>
                             <th style={styles.th}>ID</th>
                             <th style={styles.th}>이름</th>
                             <th style={styles.th}>이메일</th>
                             <th style={styles.th}>권한</th>
                             <th style={styles.th}>상태</th>
                             <th style={styles.th}>가입일</th>
-                            <th style={styles.th}>관리</th>
                         </tr>
                         </thead>
                         <tbody>
                         {users.map((user) => (
                             <tr key={user.id} style={styles.tr}>
-                                <td style={styles.td}>{user.id}</td>
-                                <td style={styles.td}>{user.name}</td>
-                                <td style={styles.td}>{user.email}</td>
+                                <td style={styles.td}>
+                                    <span style={styles.idBadge}>#{user.id}</span>
+                                </td>
+                                <td style={styles.td}>
+                                    <div style={styles.nameCell}>
+                                        <div style={styles.avatar}>
+                                            {user.name.charAt(0)}
+                                        </div>
+                                        <span style={styles.nameText}>{user.name}</span>
+                                    </div>
+                                </td>
+                                <td style={styles.td}>
+                                    <span style={styles.emailText}>{user.email}</span>
+                                </td>
                                 <td style={styles.td}>
                                     <select
                                         value={user.role}
@@ -121,16 +123,17 @@ export default function DashboardPage() {
                                     </select>
                                 </td>
                                 <td style={styles.td}>
-                    <span
-                        style={user.active ? styles.badgeActive : styles.badgeInactive}
-                        onClick={() => handleToggleActive(user.id)}
-                    >
-                      {user.active ? '활성' : '비활성'}
-                    </span>
+                                        <span
+                                            style={user.active ? styles.badgeActive : styles.badgeInactive}
+                                            onClick={() => handleToggleActive(user.id)}
+                                        >
+                                            {user.active ? '● 활성' : '● 비활성'}
+                                        </span>
                                 </td>
-                                <td style={styles.td}>{new Date(user.createdAt).toLocaleDateString('ko-KR')}</td>
                                 <td style={styles.td}>
-                                    <button style={styles.actionBtn}>상세</button>
+                                        <span style={styles.dateText}>
+                                            {new Date(user.createdAt).toLocaleDateString('ko-KR')}
+                                        </span>
                                 </td>
                             </tr>
                         ))}
@@ -149,75 +152,27 @@ const styles: Record<string, React.CSSProperties> = {
         background: '#f4f6fb',
         fontFamily: "'Pretendard', 'Noto Sans KR', sans-serif",
     },
-    sidebar: {
-        width: '240px',
-        background: '#ffffff',
-        borderRight: '1px solid #e8ecf4',
-        display: 'flex',
-        flexDirection: 'column',
-        padding: '24px 16px',
-        gap: '8px',
-    },
-    logoArea: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '10px',
-        marginBottom: '32px',
-        padding: '0 8px',
-    },
-    logoBadge: {
-        width: '32px',
-        height: '32px',
-        borderRadius: '50%',
-        background: '#1E6FFF',
-        color: '#fff',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontWeight: 'bold',
-        fontSize: '14px',
-    },
-    logoText: {
-        fontSize: '16px',
-        fontWeight: '700',
-        color: '#1E6FFF',
-    },
-    nav: {
-        flex: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '4px',
-    },
-    navItemActive: {
-        padding: '10px 12px',
-        borderRadius: '10px',
-        background: '#EEF3FF',
-        color: '#1E6FFF',
-        fontWeight: '600',
-        fontSize: '14px',
-        cursor: 'pointer',
-    },
-    logoutBtn: {
-        padding: '10px',
-        borderRadius: '10px',
-        border: '1.5px solid #e0e0e0',
-        background: '#fff',
-        color: '#888',
-        fontSize: '14px',
-        cursor: 'pointer',
-    },
     main: {
         flex: 1,
-        padding: '32px',
+        padding: '32px 36px',
         overflowY: 'auto',
     },
     header: {
-        marginBottom: '24px',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'flex-start',
+        marginBottom: '28px',
     },
     pageTitle: {
-        fontSize: '22px',
-        fontWeight: '700',
-        color: '#1a1a2e',
+        fontSize: '24px',
+        fontWeight: '800',
+        color: '#0f172a',
+        margin: '0 0 4px',
+        letterSpacing: '-0.3px',
+    },
+    pageSubtitle: {
+        fontSize: '14px',
+        color: '#94a3b8',
         margin: 0,
     },
     statsGrid: {
@@ -229,103 +184,168 @@ const styles: Record<string, React.CSSProperties> = {
     statCard: {
         background: '#ffffff',
         borderRadius: '16px',
-        padding: '24px',
-        boxShadow: '0 2px 16px rgba(30, 111, 255, 0.06)',
+        padding: '20px 24px',
+        boxShadow: '0 1px 12px rgba(30,111,255,0.06)',
         display: 'flex',
-        flexDirection: 'column',
-        gap: '8px',
+        alignItems: 'center',
+        gap: '16px',
+        border: '1px solid #f1f5f9',
+    },
+    statIconWrap: {
+        width: '48px',
+        height: '48px',
+        borderRadius: '12px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
     },
     statIcon: {
-        fontSize: '24px',
+        fontSize: '22px',
+    },
+    statInfo: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '2px',
     },
     statValue: {
-        fontSize: '32px',
-        fontWeight: '700',
-        color: '#1E6FFF',
+        fontSize: '28px',
+        fontWeight: '800',
+        lineHeight: 1,
+        letterSpacing: '-0.5px',
     },
     statLabel: {
-        fontSize: '13px',
-        color: '#888',
+        fontSize: '12px',
+        color: '#94a3b8',
+        fontWeight: '500',
+        marginTop: '2px',
     },
     card: {
         background: '#ffffff',
         borderRadius: '16px',
         padding: '24px',
-        boxShadow: '0 2px 16px rgba(30, 111, 255, 0.06)',
+        boxShadow: '0 1px 12px rgba(30,111,255,0.06)',
+        border: '1px solid #f1f5f9',
         overflowX: 'auto',
+    },
+    cardHeader: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '10px',
+        marginBottom: '20px',
     },
     cardTitle: {
         fontSize: '16px',
         fontWeight: '700',
-        color: '#1a1a2e',
-        margin: '0 0 20px',
+        color: '#0f172a',
+        margin: 0,
+    },
+    cardBadge: {
+        fontSize: '12px',
+        fontWeight: '600',
+        color: '#1E6FFF',
+        background: '#EEF3FF',
+        padding: '2px 10px',
+        borderRadius: '20px',
     },
     table: {
         width: '100%',
         borderCollapse: 'collapse',
     },
+    theadRow: {
+        borderBottom: '2px solid #f1f5f9',
+    },
     th: {
-        padding: '12px 16px',
-        textAlign: 'left',
-        fontSize: '13px',
+        padding: '10px 16px',
+        textAlign: 'left' as const,
+        fontSize: '12px',
         fontWeight: '600',
-        color: '#888',
-        borderBottom: '1px solid #f0f0f0',
+        color: '#94a3b8',
+        textTransform: 'uppercase' as const,
+        letterSpacing: '0.5px',
     },
     tr: {
-        borderBottom: '1px solid #f8f8f8',
+        borderBottom: '1px solid #f8fafc',
     },
     td: {
         padding: '14px 16px',
         fontSize: '14px',
         color: '#1a1a2e',
+        verticalAlign: 'middle' as const,
+    },
+    idBadge: {
+        fontSize: '12px',
+        fontWeight: '600',
+        color: '#94a3b8',
+    },
+    nameCell: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '10px',
+    },
+    avatar: {
+        width: '32px',
+        height: '32px',
+        borderRadius: '50%',
+        background: 'linear-gradient(135deg, #1E6FFF 0%, #4F8FFF 100%)',
+        color: '#fff',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: '13px',
+        fontWeight: '700',
+        flexShrink: 0,
+    },
+    nameText: {
+        fontWeight: '600',
+        color: '#0f172a',
+    },
+    emailText: {
+        color: '#64748b',
+        fontSize: '13px',
+    },
+    dateText: {
+        color: '#94a3b8',
+        fontSize: '13px',
     },
     selectAdmin: {
-        padding: '4px 8px',
+        padding: '4px 10px',
         borderRadius: '20px',
         background: '#EEF3FF',
         color: '#1E6FFF',
         fontSize: '12px',
-        fontWeight: '600',
+        fontWeight: '700',
         border: 'none',
         cursor: 'pointer',
     },
     selectUser: {
-        padding: '4px 8px',
+        padding: '4px 10px',
         borderRadius: '20px',
         background: '#f5f5f5',
-        color: '#888',
+        color: '#94a3b8',
         fontSize: '12px',
-        fontWeight: '600',
+        fontWeight: '700',
         border: 'none',
         cursor: 'pointer',
     },
     badgeActive: {
-        padding: '4px 10px',
+        padding: '4px 12px',
         borderRadius: '20px',
         background: '#e6f9f0',
         color: '#00b96b',
         fontSize: '12px',
-        fontWeight: '600',
+        fontWeight: '700',
         cursor: 'pointer',
+        display: 'inline-block',
     },
     badgeInactive: {
-        padding: '4px 10px',
+        padding: '4px 12px',
         borderRadius: '20px',
         background: '#fff1f0',
         color: '#ff4d4f',
         fontSize: '12px',
-        fontWeight: '600',
+        fontWeight: '700',
         cursor: 'pointer',
-    },
-    actionBtn: {
-        padding: '6px 14px',
-        borderRadius: '8px',
-        background: '#EEF3FF',
-        color: '#1E6FFF',
-        fontSize: '13px',
-        fontWeight: '600',
-        border: 'none',
-        cursor: 'pointer',
+        display: 'inline-block',
     },
 };

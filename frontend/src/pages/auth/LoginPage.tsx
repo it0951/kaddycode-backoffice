@@ -1,5 +1,7 @@
+// src/pages/auth/LoginPage.tsx
 import { useState } from 'react';
 import axios from 'axios';
+import Logo from '../../components/common/Logo';
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
@@ -24,12 +26,17 @@ export default function LoginPage() {
 
     return (
         <div style={styles.container}>
+            {/* 배경 장식 */}
+            <div style={styles.bgCircle1} />
+            <div style={styles.bgCircle2} />
+
             <div style={styles.card}>
                 {/* 로고 */}
                 <div style={styles.logoArea}>
-                    <div style={styles.logoBadge}>U</div>
-                    <span style={styles.logoText}>UstraCode</span>
+                    <Logo size="md" showText={true} />
                 </div>
+
+                <div style={styles.divider} />
 
                 <h2 style={styles.title}>BackOffice 로그인</h2>
                 <p style={styles.subtitle}>관리자 계정으로 로그인하세요</p>
@@ -59,12 +66,24 @@ export default function LoginPage() {
                         />
                     </div>
 
-                    {error && <p style={styles.error}>{error}</p>}
+                    {error && (
+                        <div style={styles.errorBox}>
+                            <span>⚠️</span>
+                            <span>{error}</span>
+                        </div>
+                    )}
 
                     <button type="submit" style={styles.button} disabled={loading}>
-                        {loading ? '로그인 중...' : '로그인'}
+                        {loading ? (
+                            <span>로그인 중...</span>
+                        ) : (
+                            <span>로그인 →</span>
+                        )}
                     </button>
                 </form>
+
+                {/* 하단 힌트 */}
+                <p style={styles.hint}>UstraCode BackOffice v1.0</p>
             </div>
         </div>
     );
@@ -78,89 +97,115 @@ const styles: Record<string, React.CSSProperties> = {
         alignItems: 'center',
         justifyContent: 'center',
         fontFamily: "'Pretendard', 'Noto Sans KR', sans-serif",
+        position: 'relative',
+        overflow: 'hidden',
+    },
+    bgCircle1: {
+        position: 'absolute',
+        width: '400px',
+        height: '400px',
+        borderRadius: '50%',
+        background: 'radial-gradient(circle, rgba(30,111,255,0.08) 0%, transparent 70%)',
+        top: '-100px',
+        left: '-100px',
+        pointerEvents: 'none',
+    },
+    bgCircle2: {
+        position: 'absolute',
+        width: '300px',
+        height: '300px',
+        borderRadius: '50%',
+        background: 'radial-gradient(circle, rgba(111,78,255,0.08) 0%, transparent 70%)',
+        bottom: '-80px',
+        right: '-80px',
+        pointerEvents: 'none',
     },
     card: {
         background: '#ffffff',
-        borderRadius: '20px',
-        padding: '48px 40px',
+        borderRadius: '24px',
+        padding: '48px 44px',
         width: '100%',
         maxWidth: '420px',
-        boxShadow: '0 8px 40px rgba(30, 111, 255, 0.12)',
+        boxShadow: '0 8px 48px rgba(30, 111, 255, 0.12)',
+        position: 'relative',
+        zIndex: 1,
     },
     logoArea: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '10px',
-        marginBottom: '32px',
+        marginBottom: '24px',
     },
-    logoBadge: {
-        width: '36px',
-        height: '36px',
-        borderRadius: '50%',
-        background: '#1E6FFF',
-        color: '#fff',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontWeight: 'bold',
-        fontSize: '16px',
-    },
-    logoText: {
-        fontSize: '18px',
-        fontWeight: '700',
-        color: '#1E6FFF',
-        letterSpacing: '-0.3px',
+    divider: {
+        height: '1px',
+        background: 'linear-gradient(90deg, #e0e7ff, transparent)',
+        marginBottom: '24px',
     },
     title: {
-        fontSize: '24px',
-        fontWeight: '700',
-        color: '#1a1a2e',
-        margin: '0 0 8px',
+        fontSize: '22px',
+        fontWeight: '800',
+        color: '#0f172a',
+        margin: '0 0 6px',
+        letterSpacing: '-0.3px',
     },
     subtitle: {
         fontSize: '14px',
-        color: '#888',
-        margin: '0 0 32px',
+        color: '#94a3b8',
+        margin: '0 0 28px',
     },
     form: {
         display: 'flex',
         flexDirection: 'column',
-        gap: '20px',
+        gap: '18px',
     },
     inputGroup: {
         display: 'flex',
         flexDirection: 'column',
-        gap: '8px',
+        gap: '7px',
     },
     label: {
-        fontSize: '14px',
-        fontWeight: '600',
-        color: '#444',
+        fontSize: '13px',
+        fontWeight: '700',
+        color: '#475569',
+        letterSpacing: '0.2px',
     },
     input: {
-        padding: '12px 16px',
-        borderRadius: '10px',
-        border: '1.5px solid #e0e0e0',
+        padding: '13px 16px',
+        borderRadius: '12px',
+        border: '1.5px solid #e2e8f0',
         fontSize: '14px',
         outline: 'none',
+        color: '#0f172a',
+        background: '#fafbff',
         transition: 'border-color 0.2s',
-        color: '#1a1a2e',
+    },
+    errorBox: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        padding: '10px 14px',
+        background: '#fff1f0',
+        border: '1px solid #ffd6d6',
+        borderRadius: '10px',
+        color: '#ff4d4f',
+        fontSize: '13px',
+        fontWeight: '500',
     },
     button: {
         padding: '14px',
-        borderRadius: '10px',
-        background: '#1E6FFF',
+        borderRadius: '12px',
+        background: 'linear-gradient(135deg, #1E6FFF 0%, #4F8FFF 100%)',
         color: '#fff',
         fontSize: '15px',
         fontWeight: '700',
         border: 'none',
         cursor: 'pointer',
-        marginTop: '8px',
-        transition: 'background 0.2s',
+        marginTop: '4px',
+        boxShadow: '0 4px 16px rgba(30, 111, 255, 0.35)',
+        letterSpacing: '-0.2px',
     },
-    error: {
-        color: '#ff4d4f',
-        fontSize: '13px',
-        margin: '0',
+    hint: {
+        textAlign: 'center',
+        fontSize: '12px',
+        color: '#cbd5e1',
+        margin: '24px 0 0',
+        letterSpacing: '0.3px',
     },
 };
