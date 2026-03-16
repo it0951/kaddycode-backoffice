@@ -37,3 +37,5 @@ logging:
 jwt:
   secret: ustracode-secret-key-must-be-at-least-32-characters-long
   expiration: 86400000  # 24시간 (ms)
+internal-server:
+  base-url: http://localhost:8081
