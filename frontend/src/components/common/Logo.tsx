@@ -53,7 +53,7 @@ export default function Logo({ size = 'md', showText = true }: LogoProps) {
                         letterSpacing: '1.5px',
                         textTransform: 'uppercase',
                         marginTop: '1px',
-                    }}>FRAMEWORK</span>
+                    }}>Ai Code Assistant</span>
                 </div>
             )}
         </div>
