@@ -37,6 +37,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/health").permitAll()
                         .requestMatchers("/api/masking/rules/enabled").permitAll()  // ← 추가
                         .requestMatchers("/api/masking/test").permitAll()            // ← 추가
+                        .requestMatchers("/api/tenants/verify").permitAll()   // ← 추가 (Internal Server가 토큰 없이 호출)
+                        .requestMatchers("/api/tenants/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

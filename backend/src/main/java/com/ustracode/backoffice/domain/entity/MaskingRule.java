@@ -18,31 +18,31 @@ public class MaskingRule {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // 규칙 이름 (예: "주민등록번호", "전화번호")
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tenant_id")
+    private Tenant tenant;
+
     @Column(nullable = false)
     private String name;
 
-    // 마스킹 패턴 (정규식, 예: "\d{6}-\d{7}")
     @Column(nullable = false)
     private String pattern;
 
-    // 대체 문자열 (예: "***-*******", "[MASKED]")
     @Column(nullable = false)
     private String replacement;
 
-    // 설명
     private String description;
 
-    // 활성화 여부
+    @Builder.Default
     @Column(nullable = false)
     private boolean enabled = true;
 
-    // 우선순위 (낮을수록 먼저 적용)
+    @Builder.Default
     @Column(nullable = false)
     private int priority = 0;
 
-    // 규칙 유형 (AUTO: 자동감지, CUSTOM: 수동등록)
     @Enumerated(EnumType.STRING)
+    @Builder.Default
     @Column(nullable = false)
     private RuleType ruleType = RuleType.CUSTOM;
 
@@ -64,7 +64,7 @@ public class MaskingRule {
     }
 
     public enum RuleType {
-        AUTO,   // 자동 감지 패턴 (주민번호, 전화번호 등)
-        CUSTOM  // 수동 등록 패턴
+        AUTO,
+        CUSTOM
     }
 }
