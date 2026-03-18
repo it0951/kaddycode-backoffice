@@ -13,14 +13,20 @@ public class ChatHistoryController {
 
     private final ChatHistoryService chatHistoryService;
 
-    /**
-     * GET /api/history?tenantId=1&filter=all|slow|cache|error|token
-     */
     @GetMapping
     public ResponseEntity<ChatHistoryDto.ListResponse> getHistory(
             @RequestParam Long tenantId,
             @RequestParam(defaultValue = "all") String filter) {
-
         return ResponseEntity.ok(chatHistoryService.getHistory(tenantId, filter));
+    }
+
+    @GetMapping("/paged")
+    public ResponseEntity<ChatHistoryDto.PagedResponse> getHistoryPaged(
+            @RequestParam Long tenantId,
+            @RequestParam(defaultValue = "all") String filter,
+            @RequestParam(defaultValue = "") String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(chatHistoryService.getHistoryPaged(tenantId, filter, keyword, page, size));
     }
 }

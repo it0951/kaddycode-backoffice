@@ -1,9 +1,12 @@
 package com.ustracode.backoffice.service;
 
 import com.ustracode.backoffice.domain.entity.User;
+import com.ustracode.backoffice.dto.common.PageResponse;
 import com.ustracode.backoffice.dto.response.UserResponse;
 import com.ustracode.backoffice.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,10 +20,19 @@ public class UserService {
     private final UserRepository userRepository;
 
     public List<UserResponse> getAllUsers() {
-        return userRepository.findAll()
-                .stream()
-                .map(UserResponse::from)
-                .collect(Collectors.toList());
+        return userRepository.findAll().stream().map(UserResponse::from).collect(Collectors.toList());
+    }
+
+    public PageResponse<UserResponse> getUsersPaged(
+            int page, int size, String keyword, String role, Boolean active) {
+        PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        User.Role roleEnum = (role == null || role.isBlank())
+                ? null
+                : User.Role.valueOf(role);
+        return PageResponse.from(
+                userRepository.searchWithFilter(keyword, roleEnum, active, pageable)
+                        .map(UserResponse::from)
+        );
     }
 
     public UserResponse getUserById(Long id) {
@@ -47,9 +59,7 @@ public class UserService {
 
     @Transactional
     public void deleteUser(Long id) {
-        if (!userRepository.existsById(id)) {
-            throw new RuntimeException("사용자를 찾을 수 없습니다.");
-        }
+        if (!userRepository.existsById(id)) throw new RuntimeException("사용자를 찾을 수 없습니다.");
         userRepository.deleteById(id);
     }
 }

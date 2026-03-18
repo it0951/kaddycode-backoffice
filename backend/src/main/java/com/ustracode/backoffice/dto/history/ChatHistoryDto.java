@@ -1,6 +1,7 @@
 package com.ustracode.backoffice.dto.history;
 
 import com.ustracode.backoffice.domain.entity.ChatHistory;
+import com.ustracode.backoffice.dto.common.PageResponse;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -56,6 +57,13 @@ public class ChatHistoryDto {
     @Builder
     public static class ListResponse {
         private List<Response> items;
+        private StatsResponse stats;
+    }
+
+    @Getter
+    @Builder
+    public static class PagedResponse {
+        private PageResponse<Response> page;
         private StatsResponse stats;
     }
 }

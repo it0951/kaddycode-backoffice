@@ -1,5 +1,6 @@
 package com.ustracode.backoffice.controller;
 
+import com.ustracode.backoffice.dto.common.PageResponse;
 import com.ustracode.backoffice.dto.tenant.TenantDto;
 import com.ustracode.backoffice.repository.TenantRepository;
 import com.ustracode.backoffice.service.TenantService;
@@ -21,6 +22,14 @@ public class TenantController {
     @GetMapping
     public ResponseEntity<List<TenantDto.Response>> findAll() {
         return ResponseEntity.ok(tenantService.findAll());
+    }
+
+    @GetMapping("/paged")
+    public ResponseEntity<PageResponse<TenantDto.Response>> findAllPaged(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "") String keyword) {
+        return ResponseEntity.ok(tenantService.findAllPaged(page, size, keyword));
     }
 
     @GetMapping("/{id}")
