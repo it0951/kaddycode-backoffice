@@ -3,15 +3,15 @@ spring:
     name: backoffice
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/ustracode
-    username: ustracode
-    password: ustracode1234!
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ustracode}
+    username: ${DB_USER:ustracode}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
       ddl-auto: update
-    open-in-view: false   # 경고 제거
+    open-in-view: false
     show-sql: true
     properties:
       hibernate:
@@ -24,7 +24,7 @@ spring:
       password: admin123
 
 server:
-  port: 8080
+  port: ${BACKOFFICE_PORT:8080}
   servlet:
     encoding:
       charset: UTF-8
@@ -34,8 +34,10 @@ server:
 logging:
   level:
     com.ustracode.backoffice: DEBUG
+
 jwt:
-  secret: ustracode-secret-key-must-be-at-least-32-characters-long
-  expiration: 86400000  # 24시간 (ms)
+  secret: ${JWT_SECRET:ustracode-secret-key-must-be-at-least-32-characters-long}
+  expiration: ${JWT_EXPIRATION:86400000}
+
 internal-server:
-  base-url: http://localhost:8081
+  base-url: ${INTERNAL_SERVER_URL:http://localhost:8081}
