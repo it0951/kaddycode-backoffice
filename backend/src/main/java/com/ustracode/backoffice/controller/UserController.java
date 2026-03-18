@@ -1,6 +1,8 @@
 package com.ustracode.backoffice.controller;
 
 import com.ustracode.backoffice.dto.common.PageResponse;
+import com.ustracode.backoffice.dto.request.UserCreateRequest;
+import com.ustracode.backoffice.dto.request.UserUpdateRequest;
 import com.ustracode.backoffice.dto.response.UserResponse;
 import com.ustracode.backoffice.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,18 @@ public class UserController {
     @GetMapping("/{id}")
     public ResponseEntity<?> getUserById(@PathVariable Long id) {
         try { return ResponseEntity.ok(userService.getUserById(id)); }
+        catch (RuntimeException e) { return ResponseEntity.badRequest().body(Map.of("message", e.getMessage())); }
+    }
+
+    @PostMapping
+    public ResponseEntity<?> createUser(@RequestBody UserCreateRequest req) {
+        try { return ResponseEntity.ok(userService.createUser(req)); }
+        catch (RuntimeException e) { return ResponseEntity.badRequest().body(Map.of("message", e.getMessage())); }
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateUser(@PathVariable Long id, @RequestBody UserUpdateRequest req) {
+        try { return ResponseEntity.ok(userService.updateUser(id, req)); }
         catch (RuntimeException e) { return ResponseEntity.badRequest().body(Map.of("message", e.getMessage())); }
     }
 

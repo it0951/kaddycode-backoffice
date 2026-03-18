@@ -30,6 +30,12 @@ public class User {
     @Column(nullable = false)
     private String name;
 
+    @Column(name = "company")
+    private String company;
+
+    @Column(name = "project")
+    private String project;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
