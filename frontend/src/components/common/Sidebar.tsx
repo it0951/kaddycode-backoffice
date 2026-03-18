@@ -12,6 +12,7 @@ const navItems: NavItem[] = [
     { path: '/dashboard', label: '대시보드', icon: '📊' },
     { path: '/masking', label: '마스킹 규칙', icon: '🛡️' },
     { path: '/tenants', label: '테넌트 관리', icon: '🏢' },
+    { path: '/history', label: '질문/응답 조회', icon: '💬' },
 ];
 
 export default function Sidebar() {
