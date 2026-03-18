@@ -12,7 +12,7 @@ function App() {
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/masking" element={<MaskingPage />} />
-                <Route path="/tenants" element={<TenantPage />} />
+                <Route path="/tenant" element={<TenantPage />} />
                 <Route path="/history" element={<HistoryPage />} />
                 <Route path="*" element={<Navigate to="/login" replace />} />
             </Routes>
