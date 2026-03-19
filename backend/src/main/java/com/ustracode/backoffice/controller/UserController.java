@@ -69,4 +69,20 @@ public class UserController {
         try { userService.deleteUser(id); return ResponseEntity.ok(Map.of("message", "삭제되었습니다.")); }
         catch (RuntimeException e) { return ResponseEntity.badRequest().body(Map.of("message", e.getMessage())); }
     }
+
+    // ── 이메일 인증 ───────────────────────────────────────────────
+
+    // 인증코드 발급
+    @PostMapping("/{id}/verification-code")
+    public ResponseEntity<?> issueVerificationCode(@PathVariable Long id) {
+        try { return ResponseEntity.ok(userService.issueVerificationCode(id)); }
+        catch (RuntimeException e) { return ResponseEntity.badRequest().body(Map.of("message", e.getMessage())); }
+    }
+
+    // 인증코드 검증 (인증 페이지에서 호출 - 인증 불필요 public API)
+    @PostMapping("/verify-email")
+    public ResponseEntity<?> verifyEmail(@RequestBody Map<String, String> req) {
+        try { return ResponseEntity.ok(userService.verifyEmail(req.get("email"), req.get("code"))); }
+        catch (RuntimeException e) { return ResponseEntity.badRequest().body(Map.of("message", e.getMessage())); }
+    }
 }

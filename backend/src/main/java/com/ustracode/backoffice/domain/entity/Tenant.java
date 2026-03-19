@@ -38,6 +38,15 @@ public class Tenant {
     @Column(name = "internal_server_url")
     private String internalServerUrl;
 
+    @Column(name = "company", length = 100)
+    private String company;
+
+    @Column(name = "department", length = 100)
+    private String department;
+
+    @Column(name = "project", length = 100)
+    private String project;
+
     @Builder.Default
     private Boolean active = true;
 

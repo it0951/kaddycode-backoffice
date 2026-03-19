@@ -14,6 +14,8 @@ public interface TenantRepository extends JpaRepository<Tenant, Long> {
     Optional<Tenant> findByName(String name);
     boolean existsByName(String name);
     boolean existsByApiKey(String apiKey);
+    Optional<Tenant> findByCompanyAndDepartmentAndProject(
+            String company, String department, String project);
 
     @Query("SELECT t FROM Tenant t WHERE " +
             "(:keyword IS NULL OR :keyword = '' OR " +

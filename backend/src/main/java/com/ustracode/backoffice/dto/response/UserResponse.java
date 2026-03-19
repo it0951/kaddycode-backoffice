@@ -15,9 +15,12 @@ public class UserResponse {
     private String email;
     private String name;
     private String company;
+    private String department;
     private String project;
     private String role;
     private boolean active;
+    private boolean emailVerified;
+    private String verificationCode;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -29,9 +32,12 @@ public class UserResponse {
                 .email(user.getEmail())
                 .name(user.getName())
                 .company(user.getCompany())
+                .department(user.getDepartment())
                 .project(user.getProject())
                 .role(user.getRole().name())
                 .active(user.isActive())
+                .emailVerified(Boolean.TRUE.equals(user.getEmailVerified()))
+                .verificationCode(user.getVerificationCode())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
                 .build();

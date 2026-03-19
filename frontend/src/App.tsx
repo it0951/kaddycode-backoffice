@@ -5,6 +5,8 @@ import MaskingPage from './pages/masking/MaskingPage';
 import TenantPage from './pages/tenant/TenantPage';
 import HistoryPage from './pages/history/HistoryPage';
 import UsersPage from './pages/users/UsersPage';
+import CodeManagementPage from './pages/codes/CodeManagementPage';
+import VerifyPage from './pages/auth/VerifyPage';
 
 function App() {
     return (
@@ -16,6 +18,8 @@ function App() {
                 <Route path="/tenant" element={<TenantPage />} />
                 <Route path="/history" element={<HistoryPage />} />
                 <Route path="/users" element={<UsersPage />} />
+                <Route path="/codes" element={<CodeManagementPage />} />
+                <Route path="/verify" element={<VerifyPage />} />
                 <Route path="*" element={<Navigate to="/login" replace />} />
             </Routes>
         </BrowserRouter>

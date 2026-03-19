@@ -33,6 +33,9 @@ public class User {
     @Column(name = "company")
     private String company;
 
+    @Column(name = "department", length = 100)
+    private String department;
+
     @Column(name = "project")
     private String project;
 
@@ -43,6 +46,16 @@ public class User {
     @Builder.Default
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
+
+    @Column(name = "email_verified")
+    @Builder.Default
+    private Boolean emailVerified = false;
+
+    @Column(name = "verification_code", length = 6)
+    private String verificationCode;
+
+    @Column(name = "verification_code_expires_at")
+    private LocalDateTime verificationCodeExpiresAt;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
@@ -64,4 +77,5 @@ public class User {
     public enum Role {
         ADMIN, USER
     }
+
 }

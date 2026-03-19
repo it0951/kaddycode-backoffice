@@ -12,6 +12,7 @@ public class UserCreateRequest {
     private String password;
     private String name;
     private String company;
+    private String department;
     private String project;
     private User.Role role;
     private boolean active = true;

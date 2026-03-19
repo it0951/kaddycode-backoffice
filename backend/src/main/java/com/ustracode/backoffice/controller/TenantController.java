@@ -1,6 +1,8 @@
 package com.ustracode.backoffice.controller;
 
 import com.ustracode.backoffice.dto.common.PageResponse;
+import com.ustracode.backoffice.dto.tenant.TenantApiKeyDto;
+import com.ustracode.backoffice.dto.tenant.TenantApiKeyRequest;
 import com.ustracode.backoffice.dto.tenant.TenantDto;
 import com.ustracode.backoffice.repository.TenantRepository;
 import com.ustracode.backoffice.service.TenantService;
@@ -18,6 +20,8 @@ public class TenantController {
 
     private final TenantService tenantService;
     private final TenantRepository tenantRepository;
+
+    // ── Tenant CRUD ───────────────────────────────────────────────
 
     @GetMapping
     public ResponseEntity<List<TenantDto.Response>> findAll() {
@@ -62,7 +66,29 @@ public class TenantController {
     @GetMapping("/verify")
     public ResponseEntity<TenantDto.Response> verifyApiKey(@RequestParam String apiKey) {
         return tenantRepository.findByApiKey(apiKey)
-                .map(t -> ResponseEntity.ok(TenantDto.Response.from(t)))
+                .map(t -> ResponseEntity.ok(
+                        TenantDto.Response.withApiKeys(t, tenantService.getApiKeys(t.getId()))
+                ))
                 .orElse(ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());
+    }
+
+    // ── TenantApiKey CRUD ─────────────────────────────────────────
+
+    @GetMapping("/{tenantId}/api-keys")
+    public ResponseEntity<List<TenantApiKeyDto>> getApiKeys(@PathVariable Long tenantId) {
+        return ResponseEntity.ok(tenantService.getApiKeys(tenantId));
+    }
+
+    @PostMapping("/{tenantId}/api-keys")
+    public ResponseEntity<TenantApiKeyDto> saveApiKey(@PathVariable Long tenantId,
+                                                      @RequestBody TenantApiKeyRequest req) {
+        return ResponseEntity.ok(tenantService.saveApiKey(tenantId, req));
+    }
+
+    @DeleteMapping("/{tenantId}/api-keys/{apiKeyId}")
+    public ResponseEntity<Void> deleteApiKey(@PathVariable Long tenantId,
+                                             @PathVariable Long apiKeyId) {
+        tenantService.deleteApiKey(tenantId, apiKeyId);
+        return ResponseEntity.noContent().build();
     }
 }

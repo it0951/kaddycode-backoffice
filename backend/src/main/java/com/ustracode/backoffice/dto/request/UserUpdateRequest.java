@@ -10,6 +10,7 @@ public class UserUpdateRequest {
     private Long tenantId;
     private String name;
     private String company;
+    private String department;
     private String project;
     private User.Role role;
     private Boolean active;

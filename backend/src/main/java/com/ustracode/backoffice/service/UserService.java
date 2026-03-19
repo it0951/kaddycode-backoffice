@@ -15,7 +15,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Random;
 import java.util.stream.Collectors;
 
 @Service
@@ -62,9 +64,11 @@ public class UserService {
                 .password(passwordEncoder.encode(req.getPassword()))
                 .name(req.getName())
                 .company(req.getCompany())
+                .department(req.getDepartment())
                 .project(req.getProject())
                 .role(req.getRole() != null ? req.getRole() : User.Role.USER)
                 .active(req.isActive())
+                .emailVerified(false)
                 .build();
         return UserResponse.from(userRepository.save(user));
     }
@@ -80,6 +84,7 @@ public class UserService {
         }
         if (req.getName() != null) user.setName(req.getName());
         if (req.getCompany() != null) user.setCompany(req.getCompany());
+        if (req.getDepartment() != null) user.setDepartment(req.getDepartment());
         if (req.getProject() != null) user.setProject(req.getProject());
         if (req.getRole() != null) user.setRole(req.getRole());
         if (req.getActive() != null) user.setActive(req.getActive());
@@ -106,5 +111,50 @@ public class UserService {
     public void deleteUser(Long id) {
         if (!userRepository.existsById(id)) throw new RuntimeException("사용자를 찾을 수 없습니다.");
         userRepository.deleteById(id);
+    }
+
+    // ── 이메일 인증 ───────────────────────────────────────────────
+
+    // 인증코드 발급 (6자리 숫자)
+    @Transactional
+    public UserResponse issueVerificationCode(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("사용자를 찾을 수 없습니다."));
+        if (Boolean.TRUE.equals(user.getEmailVerified())) {
+            throw new RuntimeException("이미 인증된 사용자입니다.");
+        }
+        String code = String.format("%06d", new Random().nextInt(1000000));
+        user.setVerificationCode(code);
+        user.setVerificationCodeExpiresAt(LocalDateTime.now().plusMinutes(30));
+        return UserResponse.from(userRepository.save(user));
+    }
+
+    // 인증코드 검증
+    @Transactional
+    public UserResponse verifyEmail(String email, String code) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("사용자를 찾을 수 없습니다."));
+        if (Boolean.TRUE.equals(user.getEmailVerified())) {
+            throw new RuntimeException("이미 인증된 사용자입니다.");
+        }
+        if (user.getVerificationCode() == null || !user.getVerificationCode().equals(code)) {
+            throw new RuntimeException("인증코드가 올바르지 않습니다.");
+        }
+        if (user.getVerificationCodeExpiresAt() == null ||
+                LocalDateTime.now().isAfter(user.getVerificationCodeExpiresAt())) {
+            throw new RuntimeException("인증코드가 만료되었습니다. 다시 발급해주세요.");
+        }
+        user.setEmailVerified(true);
+        user.setVerificationCode(null);
+        user.setVerificationCodeExpiresAt(null);
+
+        // 인증 완료 시 user의 조직(company+department+project)으로 Tenant 자동 연결
+        if (user.getCompany() != null && user.getDepartment() != null && user.getProject() != null) {
+            tenantRepository.findByCompanyAndDepartmentAndProject(
+                    user.getCompany(), user.getDepartment(), user.getProject()
+            ).ifPresent(user::setTenant);
+        }
+
+        return UserResponse.from(userRepository.save(user));
     }
 }

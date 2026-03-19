@@ -40,6 +40,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/tenants/verify").permitAll()
                         .requestMatchers("/api/tenants/**").hasRole("ADMIN")
                         .requestMatchers("/api/history/**").hasRole("ADMIN")  // ← 추가
+                        .requestMatchers("/api/code-groups/**").authenticated()
+                        .requestMatchers("/api/codes/**").authenticated()
+                        .requestMatchers("/api/users/verify-email").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
