@@ -14,5 +14,8 @@ public interface TenantApiKeyRepository extends JpaRepository<TenantApiKey, Long
 
     boolean existsByTenantIdAndProvider(Long tenantId, String provider);
 
+    // 추가
+    boolean existsByTenantIdAndProviderAndModel(Long tenantId, String provider, String model);
+
     void deleteByTenantId(Long tenantId);
 }

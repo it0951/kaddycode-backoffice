@@ -6,6 +6,7 @@ import TenantPage from './pages/tenant/TenantPage';
 import HistoryPage from './pages/history/HistoryPage';
 import UsersPage from './pages/users/UsersPage';
 import CodeManagementPage from './pages/codes/CodeManagementPage';
+import RelationsPage from './pages/relations/RelationsPage';
 import VerifyPage from './pages/auth/VerifyPage';
 
 function App() {
@@ -19,6 +20,7 @@ function App() {
                 <Route path="/history" element={<HistoryPage />} />
                 <Route path="/users" element={<UsersPage />} />
                 <Route path="/codes" element={<CodeManagementPage />} />
+                <Route path="/relations" element={<RelationsPage />} />
                 <Route path="/verify" element={<VerifyPage />} />
                 <Route path="*" element={<Navigate to="/login" replace />} />
             </Routes>

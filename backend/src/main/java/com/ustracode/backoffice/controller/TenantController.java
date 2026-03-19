@@ -91,4 +91,12 @@ public class TenantController {
         tenantService.deleteApiKey(tenantId, apiKeyId);
         return ResponseEntity.noContent().build();
     }
+
+    @PutMapping("/{tenantId}/api-keys/{apiKeyId}")
+    public ResponseEntity<TenantApiKeyDto> updateApiKey(
+            @PathVariable Long tenantId,
+            @PathVariable Long apiKeyId,
+            @RequestBody TenantApiKeyRequest req) {
+        return ResponseEntity.ok(tenantService.updateApiKey(tenantId, apiKeyId, req));
+    }
 }

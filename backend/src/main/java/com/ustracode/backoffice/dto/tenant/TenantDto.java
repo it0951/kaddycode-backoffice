@@ -18,9 +18,10 @@ public class TenantDto {
         private String company;
         private String department;
         private String project;
-        private String aiProvider;
-        private String aiModel;
+        private String aiProvider;      // 기본 Provider (하위 호환)
+        private String aiModel;         // 기본 Model (하위 호환)
         private String internalServerUrl;
+        private List<TenantApiKeyRequest> apiKeys;  // ← 추가: 다건 등록
     }
 
     @Getter
@@ -37,6 +38,7 @@ public class TenantDto {
         private String aiModel;
         private String internalServerUrl;
         private Boolean active;
+        private List<TenantApiKeyRequest> apiKeys;  // ← 추가: 수정 시 재등록
     }
 
     @Getter
@@ -76,18 +78,11 @@ public class TenantDto {
         public static Response withApiKeys(Tenant t, List<TenantApiKeyDto> apiKeys) {
             Response res = from(t);
             return Response.builder()
-                    .id(res.id)
-                    .name(res.name)
-                    .apiKey(res.apiKey)
-                    .company(res.company)
-                    .department(res.department)
-                    .project(res.project)
-                    .aiProvider(res.aiProvider)
-                    .aiModel(res.aiModel)
+                    .id(res.id).name(res.name).apiKey(res.apiKey)
+                    .company(res.company).department(res.department).project(res.project)
+                    .aiProvider(res.aiProvider).aiModel(res.aiModel)
                     .internalServerUrl(res.internalServerUrl)
-                    .active(res.active)
-                    .createdAt(res.createdAt)
-                    .updatedAt(res.updatedAt)
+                    .active(res.active).createdAt(res.createdAt).updatedAt(res.updatedAt)
                     .apiKeys(apiKeys)
                     .build();
         }

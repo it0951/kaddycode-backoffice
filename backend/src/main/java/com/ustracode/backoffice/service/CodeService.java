@@ -42,7 +42,7 @@ public class CodeService {
         }
         Code code = Code.builder()
                 .codeGroup(group)
-                .code(request.getCode().toUpperCase())
+                .code(request.getCode())
                 .codeName(request.getCodeName())
                 .description(request.getDescription())
                 .sortOrder(request.getSortOrder() != null ? request.getSortOrder() : 0)

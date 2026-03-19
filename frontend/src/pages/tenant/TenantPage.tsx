@@ -4,13 +4,25 @@ import SearchBar from '../../components/common/SearchBar';
 import Pagination from '../../components/common/Pagination';
 import { tenantApi } from '../../services/tenantApi';
 import { codeGroupApi, codeApi } from '../../services/codeApi';
+import { codeRelationApi } from '../../services/codeRelationApi';
 import type { Tenant, CreateTenantRequest, TenantApiKey } from '../../services/tenantApi';
 import type { PageResult } from '../../services/types';
 import type { CodeDto } from '../../services/codeApi';
 
+// Provider+Model 조합 항목 (등록 모달용)
+interface ApiKeyItem {
+    _id: number;
+    provider: string;
+    model: string;
+    apiKey: string;
+    apiUrl: string;
+    active: boolean;
+    filteredModels: CodeDto[];
+}
+
 const INIT_FORM: CreateTenantRequest = {
     name: '', company: '', department: '', project: '',
-    aiProvider: 'OLLAMA', aiModel: 'qwen2.5-coder:14b',
+    aiProvider: '', aiModel: '',
     internalServerUrl: 'http://localhost:8081',
 };
 
@@ -31,6 +43,11 @@ const inputStyle: React.CSSProperties = {
     border: '1px solid #dde', fontSize: 14, outline: 'none', boxSizing: 'border-box',
 };
 
+let _idSeq = 1;
+const newApiKeyItem = (): ApiKeyItem => ({
+    _id: _idSeq++, provider: '', model: '', apiKey: '', apiUrl: '', active: true, filteredModels: [],
+});
+
 export default function TenantPage() {
     const [data, setData] = useState<PageResult<Tenant>>({
         content: [], page: 0, size: 10, totalElements: 0, totalPages: 0, first: true, last: true,
@@ -48,9 +65,18 @@ export default function TenantPage() {
     const [providerCodes, setProviderCodes] = useState<CodeDto[]>([]);
     const [modelCodes, setModelCodes] = useState<CodeDto[]>([]);
 
+    // 조직 Cascade 필터링 - 등록 모달
+    const [filteredDeptCodes, setFilteredDeptCodes] = useState<CodeDto[]>([]);
+    const [filteredProjCodes, setFilteredProjCodes] = useState<CodeDto[]>([]);
+
+    // 조직 Cascade 필터링 - 수정 모달
+    const [editFilteredDeptCodes, setEditFilteredDeptCodes] = useState<CodeDto[]>([]);
+    const [editFilteredProjCodes, setEditFilteredProjCodes] = useState<CodeDto[]>([]);
+
     // 등록 모달
     const [showModal, setShowModal] = useState(false);
     const [form, setForm] = useState<CreateTenantRequest>(INIT_FORM);
+    const [apiKeyItems, setApiKeyItems] = useState<ApiKeyItem[]>([newApiKeyItem()]);
 
     // 수정 모달
     const [editTarget, setEditTarget] = useState<Tenant | null>(null);
@@ -58,13 +84,63 @@ export default function TenantPage() {
 
     // API Key 관리 모달
     const [apiKeyTarget, setApiKeyTarget] = useState<Tenant | null>(null);
-    const [apiKeyForm, setApiKeyForm] = useState({ provider: 'OPENAI', apiKey: '', apiUrl: '', model: '', active: true });
+    const [apiKeyForm, setApiKeyForm] = useState({ provider: 'OLLAMA', apiKey: '', apiUrl: '', model: '', active: true });
+    const [apiKeyFilteredModelCodes, setApiKeyFilteredModelCodes] = useState<CodeDto[]>([]);
     const [apiKeyError, setApiKeyError] = useState('');
-
+    const [editingApiKeyId, setEditingApiKeyId] = useState<number | null>(null); // 수정 중인 항목 ID
     useEffect(() => { loadCodes(); }, []);
     useEffect(() => { fetchData(); }, [page, size, keyword]);
 
-    // 코드 로드
+    // API Key 모달 Provider 변경 시 모델 필터링
+    const [prevApiKeyProvider, setPrevApiKeyProvider] = useState('');
+    useEffect(() => {
+        if (modelCodes.length === 0) return;
+        loadModelsByProvider(apiKeyForm.provider).then(codes => {
+            setApiKeyFilteredModelCodes(codes);
+            // provider가 실제로 변경된 경우에만 model 초기화
+            if (prevApiKeyProvider && prevApiKeyProvider !== apiKeyForm.provider) {
+                setApiKeyForm(p => ({ ...p, model: '' }));
+            }
+            setPrevApiKeyProvider(apiKeyForm.provider);
+        });
+    }, [apiKeyForm.provider, modelCodes]);
+
+    // 등록 모달 회사 변경 시 부서 필터링
+    useEffect(() => {
+        if (!form.company) { setFilteredDeptCodes(departmentCodes); return; }
+        loadChildCodes('COMPANY', form.company, departmentCodes, 'DEPARTMENT').then(codes => {
+            setFilteredDeptCodes(codes);
+            setForm(p => ({ ...p, department: '', project: '' }));
+            setFilteredProjCodes([]);
+        });
+    }, [form.company, departmentCodes]);
+
+    // 등록 모달 부서 변경 시 프로젝트 필터링
+    useEffect(() => {
+        if (!form.department) { setFilteredProjCodes(projectCodes); return; }
+        loadChildCodes('DEPARTMENT', form.department, projectCodes, 'PROJECT').then(codes => {
+            setFilteredProjCodes(codes);
+            setForm(p => ({ ...p, project: '' }));
+        });
+    }, [form.department, projectCodes]);
+
+    // 수정 모달 회사 변경 시 부서 필터링
+    useEffect(() => {
+        if (!editForm.company) { setEditFilteredDeptCodes(departmentCodes); return; }
+        loadChildCodes('COMPANY', editForm.company, departmentCodes, 'DEPARTMENT').then(codes => {
+            setEditFilteredDeptCodes(codes);
+            setEditFilteredProjCodes([]);
+        });
+    }, [editForm.company, departmentCodes]);
+
+    // 수정 모달 부서 변경 시 프로젝트 필터링
+    useEffect(() => {
+        if (!editForm.department) { setEditFilteredProjCodes(projectCodes); return; }
+        loadChildCodes('DEPARTMENT', editForm.department, projectCodes, 'PROJECT').then(codes => {
+            setEditFilteredProjCodes(codes);
+        });
+    }, [editForm.department, projectCodes]);
+
     const loadCodes = async () => {
         try {
             const res = await codeGroupApi.getAll();
@@ -87,6 +163,29 @@ export default function TenantPage() {
         } catch (e) { console.error('코드 로드 실패', e); }
     };
 
+    const loadModelsByProvider = async (providerCode: string): Promise<CodeDto[]> => {
+        if (!providerCode) return modelCodes;
+        try {
+            const relations = await codeRelationApi.getChildren('AI_PROVIDER', providerCode);
+            const childCodes = relations.map(r => r.childCode);
+            const filtered = modelCodes.filter(m => childCodes.includes(m.code));
+            return filtered.length > 0 ? filtered : modelCodes;
+        } catch { return modelCodes; }
+    };
+
+    const loadChildCodes = async (
+        parentGroupCode: string, parentCode: string,
+        allCodes: CodeDto[], childGroupCode: string
+    ): Promise<CodeDto[]> => {
+        if (!parentCode) return allCodes;
+        try {
+            const relations = await codeRelationApi.getChildren(parentGroupCode, parentCode);
+            const childCodes = relations.filter(r => r.childGroupCode === childGroupCode).map(r => r.childCode);
+            const filtered = allCodes.filter(c => childCodes.includes(c.code));
+            return filtered.length > 0 ? filtered : allCodes;
+        } catch { return allCodes; }
+    };
+
     const fetchData = async () => {
         setLoading(true);
         try {
@@ -97,10 +196,44 @@ export default function TenantPage() {
 
     const handleSearch = (kw: string) => { setPage(0); setKeyword(kw); };
 
+    // 등록 모달 - ApiKeyItem Provider 변경
+    const handleApiKeyItemProviderChange = async (id: number, provider: string) => {
+        const models = await loadModelsByProvider(provider);
+        setApiKeyItems(items => items.map(item =>
+            item._id === id ? { ...item, provider, model: '', filteredModels: models } : item
+        ));
+    };
+
+    const handleAddApiKeyItem = () => setApiKeyItems(items => [...items, newApiKeyItem()]);
+
+    const handleRemoveApiKeyItem = (id: number) =>
+        setApiKeyItems(items => items.filter(item => item._id !== id));
+
+    const handleApiKeyItemChange = (id: number, field: keyof ApiKeyItem, value: any) =>
+        setApiKeyItems(items => items.map(item =>
+            item._id === id ? { ...item, [field]: value } : item
+        ));
+
     const handleCreate = async () => {
         if (!form.name.trim()) return;
-        await tenantApi.create(form);
-        setShowModal(false); setForm(INIT_FORM); fetchData();
+        const validItems = apiKeyItems.filter(i => i.provider && i.model);
+        const firstItem = validItems[0];
+        await tenantApi.create({
+            ...form,
+            aiProvider: firstItem?.provider || '',
+            aiModel: firstItem?.model || '',
+            apiKeys: validItems.map(i => ({
+                provider: i.provider,
+                model: i.model,
+                apiKey: i.apiKey,
+                apiUrl: i.apiUrl,
+                active: i.active,
+            })),
+        });
+        setShowModal(false);
+        setForm(INIT_FORM);
+        setApiKeyItems([newApiKeyItem()]);
+        fetchData();
     };
 
     const handleEditOpen = (t: Tenant) => {
@@ -137,32 +270,53 @@ export default function TenantPage() {
         setTimeout(() => setCopiedKey(null), 2000);
     };
 
-    // API Key 저장
     const handleApiKeySave = async () => {
         if (!apiKeyTarget) return;
         setApiKeyError('');
         try {
-            await tenantApi.saveApiKey(apiKeyTarget.id, apiKeyForm);
+            if (editingApiKeyId !== null) {
+                // 수정 모드: API Key, API URL, active만 수정
+                await tenantApi.updateApiKey(apiKeyTarget.id, editingApiKeyId, {
+                    apiKey: apiKeyForm.apiKey,
+                    apiUrl: apiKeyForm.apiUrl,
+                    active: apiKeyForm.active,
+                });
+                setEditingApiKeyId(null);
+            } else {
+                // 추가 모드
+                await tenantApi.saveApiKey(apiKeyTarget.id, apiKeyForm);
+            }
             fetchData();
-            setApiKeyForm({ provider: 'OPENAI', apiKey: '', apiUrl: '', model: '', active: true });
+            setApiKeyForm({ provider: 'OLLAMA', apiKey: '', apiUrl: '', model: '', active: true });
         } catch (e: any) {
-            setApiKeyError(e?.response?.data?.message || 'API Key 저장 실패');
+            setApiKeyError(e?.response?.data?.message || '저장 실패');
         }
     };
 
-    // API Key 삭제
+    // 수정 시작: 행 클릭 시 폼에 로드
+    const handleApiKeyEditStart = (k: TenantApiKey) => {
+        setEditingApiKeyId(k.id);
+        setPrevApiKeyProvider(k.provider); // ← provider 먼저 세팅해서 useEffect 오작동 방지
+        setApiKeyForm({ provider: k.provider, apiKey: k.apiKey || '', apiUrl: k.apiUrl || '', model: k.model || '', active: k.active });
+        setApiKeyError('');
+    };
+
+    const handleApiKeyEditCancel = () => {
+        setEditingApiKeyId(null);
+        setApiKeyForm({ provider: 'OLLAMA', apiKey: '', apiUrl: '', model: '', active: true });
+        setApiKeyError('');
+    };
+
     const handleApiKeyDelete = async (tenantId: number, apiKeyId: number) => {
-        if (!confirm('API Key를 삭제하시겠습니까?')) return;
+        if (!confirm('삭제하시겠습니까?')) return;
         await tenantApi.deleteApiKey(tenantId, apiKeyId);
         fetchData();
     };
 
-    // 현재 apiKeyTarget 최신 데이터
     const currentApiKeyTenant = apiKeyTarget
         ? data.content.find(t => t.id === apiKeyTarget.id) || apiKeyTarget
         : null;
 
-    // ── 공통 코드 Select ────────────────────────────────────────────
     const CodeSelect = ({ label, value, codes, onChange, placeholder }: {
         label: string; value: string; codes: CodeDto[];
         onChange: (v: string) => void; placeholder?: string;
@@ -218,16 +372,16 @@ export default function TenantPage() {
                     <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 1000 }}>
                         <thead>
                         <tr style={{ background: '#f8f9ff', borderBottom: '1px solid #e8eeff' }}>
-                            {['테넌트명', '회사/부서/프로젝트', 'API Key', 'AI 프로바이더', '모델', '상태', '관리'].map(h => (
+                            {['테넌트명', '회사/부서/프로젝트', 'API Key', 'AI Provider/Model', '상태', '관리'].map(h => (
                                 <th key={h} style={{ padding: '14px 16px', textAlign: 'left', fontSize: 12, fontWeight: 600, color: '#888', whiteSpace: 'nowrap' }}>{h}</th>
                             ))}
                         </tr>
                         </thead>
                         <tbody>
                         {loading ? (
-                            <tr><td colSpan={7} style={{ textAlign: 'center', padding: 40, color: '#aaa' }}>로딩 중...</td></tr>
+                            <tr><td colSpan={6} style={{ textAlign: 'center', padding: 40, color: '#aaa' }}>로딩 중...</td></tr>
                         ) : data.content.length === 0 ? (
-                            <tr><td colSpan={7} style={{ textAlign: 'center', padding: 40, color: '#aaa' }}>등록된 테넌트가 없습니다</td></tr>
+                            <tr><td colSpan={6} style={{ textAlign: 'center', padding: 40, color: '#aaa' }}>등록된 테넌트가 없습니다</td></tr>
                         ) : data.content.map(t => (
                             <tr key={t.id} style={{ borderBottom: '1px solid #f0f0f0' }}
                                 onMouseEnter={e => (e.currentTarget.style.background = '#fafbff')}
@@ -250,27 +404,35 @@ export default function TenantPage() {
                                         }}>{copiedKey === t.apiKey ? '✓ 복사됨' : '복사'}</button>
                                     </div>
                                 </td>
-                                <td style={{ padding: '14px 16px' }}>
-                                        <span style={{
-                                            background: `${PROVIDER_COLOR[t.aiProvider] || '#888'}18`,
-                                            color: PROVIDER_COLOR[t.aiProvider] || '#888',
-                                            padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600,
-                                        }}>{t.aiProvider}</span>
+                                <td style={{ padding: '14px 16px', fontSize: 12 }}>
+                                    {t.apiKeys && t.apiKeys.length > 0 ? (
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                            {t.apiKeys.map((k: TenantApiKey) => (
+                                                <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                                    <span style={{
+                                                        background: `${PROVIDER_COLOR[k.provider] || '#888'}18`,
+                                                        color: PROVIDER_COLOR[k.provider] || '#888',
+                                                        padding: '2px 8px', borderRadius: 12, fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap',
+                                                    }}>{k.provider}</span>
+                                                    <span style={{ color: '#555' }}>{modelCodes.find(m => m.code === k.model)?.codeName || k.model || '-'}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <span style={{ color: '#aaa' }}>미설정</span>
+                                    )}
                                 </td>
-                                <td style={{ padding: '14px 16px', fontSize: 13, color: '#555' }}>
-                                    {t.aiModel || '-'}
-                                </td>
                                 <td style={{ padding: '14px 16px' }}>
-                                        <span style={{
-                                            background: t.active ? '#d1fae5' : '#fee2e2',
-                                            color: t.active ? '#065f46' : '#991b1b',
-                                            padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600,
-                                        }}>{t.active ? '활성' : '비활성'}</span>
+                                    <span style={{
+                                        background: t.active ? '#d1fae5' : '#fee2e2',
+                                        color: t.active ? '#065f46' : '#991b1b',
+                                        padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600,
+                                    }}>{t.active ? '활성' : '비활성'}</span>
                                 </td>
                                 <td style={{ padding: '14px 16px' }}>
                                     <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
                                         <button onClick={() => handleEditOpen(t)} style={{ background: '#e8eeff', color: '#1E6FFF', border: 'none', borderRadius: 6, padding: '4px 10px', fontSize: 12, cursor: 'pointer', fontWeight: 500 }}>수정</button>
-                                        <button onClick={() => { setApiKeyTarget(t); setApiKeyError(''); }} style={{ background: '#f0fdf4', color: '#16a34a', border: 'none', borderRadius: 6, padding: '4px 10px', fontSize: 12, cursor: 'pointer', fontWeight: 500 }}>API Key 관리</button>
+                                        <button onClick={() => { setApiKeyTarget(t); setApiKeyError(''); }} style={{ background: '#f0fdf4', color: '#16a34a', border: 'none', borderRadius: 6, padding: '4px 10px', fontSize: 12, cursor: 'pointer', fontWeight: 500 }}>AI Key 관리</button>
                                         <button onClick={() => handleToggle(t)} style={{ background: t.active ? '#fff3cd' : '#d1fae5', color: t.active ? '#856404' : '#065f46', border: 'none', borderRadius: 6, padding: '4px 10px', fontSize: 12, cursor: 'pointer', fontWeight: 500 }}>
                                             {t.active ? '비활성화' : '활성화'}
                                         </button>
@@ -290,7 +452,7 @@ export default function TenantPage() {
                 {/* ── 테넌트 등록 모달 ── */}
                 {showModal && (
                     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-                        <div style={{ background: '#fff', borderRadius: 16, padding: 32, width: 520, boxShadow: '0 20px 60px rgba(0,0,0,0.2)', maxHeight: '90vh', overflowY: 'auto' }}>
+                        <div style={{ background: '#fff', borderRadius: 16, padding: 32, width: 600, boxShadow: '0 20px 60px rgba(0,0,0,0.2)', maxHeight: '90vh', overflowY: 'auto' }}>
                             <h2 style={{ margin: '0 0 24px', fontSize: 18, fontWeight: 700, color: '#1a1a2e' }}>새 테넌트 추가</h2>
 
                             <div style={{ marginBottom: 16 }}>
@@ -298,47 +460,83 @@ export default function TenantPage() {
                                 <input style={inputStyle} placeholder="ex) acme-corp" value={form.name}
                                        onChange={e => setForm(p => ({ ...p, name: e.target.value }))} />
                             </div>
-
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
                                 <CodeSelect label="회사" value={form.company || ''} codes={companyCodes}
-                                            onChange={v => setForm(p => ({ ...p, company: v }))} />
-                                <CodeSelect label="부서" value={form.department || ''} codes={departmentCodes}
-                                            onChange={v => setForm(p => ({ ...p, department: v }))} />
+                                            onChange={v => setForm(p => ({ ...p, company: v, department: '', project: '' }))} />
+                                <CodeSelect label="부서" value={form.department || ''} codes={filteredDeptCodes.length > 0 ? filteredDeptCodes : departmentCodes}
+                                            onChange={v => setForm(p => ({ ...p, department: v, project: '' }))} />
                             </div>
                             <div style={{ marginBottom: 16 }}>
-                                <CodeSelect label="프로젝트" value={form.project || ''} codes={projectCodes}
+                                <CodeSelect label="프로젝트" value={form.project || ''} codes={filteredProjCodes.length > 0 ? filteredProjCodes : projectCodes}
                                             onChange={v => setForm(p => ({ ...p, project: v }))} />
                             </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
-                                <div>
-                                    <label style={labelStyle}>AI 프로바이더</label>
-                                    <select style={selectStyle} value={form.aiProvider}
-                                            onChange={e => setForm(p => ({ ...p, aiProvider: e.target.value }))}>
-                                        {providerCodes.length > 0
-                                            ? providerCodes.map(c => <option key={c.id} value={c.code}>{c.codeName}</option>)
-                                            : ['OLLAMA','OPENAI','CLAUDE','GEMINI'].map(p => <option key={p} value={p}>{p}</option>)
-                                        }
-                                    </select>
-                                </div>
-                                <div>
-                                    <label style={labelStyle}>AI 모델</label>
-                                    <select style={selectStyle} value={form.aiModel}
-                                            onChange={e => setForm(p => ({ ...p, aiModel: e.target.value }))}>
-                                        {modelCodes.length > 0
-                                            ? modelCodes.map(c => <option key={c.id} value={c.code}>{c.codeName}</option>)
-                                            : <option value="qwen2.5-coder:14b">qwen2.5-coder:14b</option>
-                                        }
-                                    </select>
-                                </div>
-                            </div>
-                            <div style={{ marginBottom: 24 }}>
+                            <div style={{ marginBottom: 20 }}>
                                 <label style={labelStyle}>Internal Server URL</label>
                                 <input style={inputStyle} placeholder="http://localhost:8081" value={form.internalServerUrl || ''}
                                        onChange={e => setForm(p => ({ ...p, internalServerUrl: e.target.value }))} />
                             </div>
 
+                            {/* AI Provider + Model 다건 등록 */}
+                            <div style={{ marginBottom: 20 }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                                    <label style={{ ...labelStyle, marginBottom: 0 }}>AI Provider / Model 설정</label>
+                                    <button onClick={handleAddApiKeyItem}
+                                            style={{ background: '#e8eeff', color: '#1E6FFF', border: 'none', borderRadius: 8, padding: '5px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+                                        + 추가
+                                    </button>
+                                </div>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                    {apiKeyItems.map((item, idx) => (
+                                        <div key={item._id} style={{ background: '#f8f9ff', borderRadius: 10, padding: '14px 16px', border: '1px solid #e8eeff' }}>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                                                <span style={{ fontSize: 12, fontWeight: 700, color: '#1E6FFF' }}>
+                                                    {item.provider ? `${item.provider}${item.model ? ` / ${modelCodes.find(m => m.code === item.model)?.codeName || item.model}` : ''}` : `#${idx + 1} 새 항목`}
+                                                </span>
+                                                {apiKeyItems.length > 1 && (
+                                                    <button onClick={() => handleRemoveApiKeyItem(item._id)}
+                                                            style={{ background: '#fee2e2', color: '#e53935', border: 'none', borderRadius: 6, padding: '3px 10px', fontSize: 11, cursor: 'pointer', fontWeight: 600 }}>
+                                                        삭제
+                                                    </button>
+                                                )}
+                                            </div>
+                                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
+                                                <div>
+                                                    <label style={{ ...labelStyle, fontSize: 12 }}>Provider</label>
+                                                    <select style={selectStyle} value={item.provider}
+                                                            onChange={e => handleApiKeyItemProviderChange(item._id, e.target.value)}>
+                                                        <option value="">-- 선택 --</option>
+                                                        {providerCodes.map(c => <option key={c.id} value={c.code}>{c.codeName}</option>)}
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label style={{ ...labelStyle, fontSize: 12 }}>Model</label>
+                                                    <select style={selectStyle} value={item.model}
+                                                            onChange={e => handleApiKeyItemChange(item._id, 'model', e.target.value)}>
+                                                        <option value="">-- 선택 --</option>
+                                                        {(item.filteredModels.length > 0 ? item.filteredModels : modelCodes)
+                                                            .map(c => <option key={c.id} value={c.code}>{c.codeName}</option>)}
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                                                <div>
+                                                    <label style={{ ...labelStyle, fontSize: 12 }}>API Key <span style={{ color: '#aaa', fontWeight: 400 }}>(Ollama 생략 가능)</span></label>
+                                                    <input style={inputStyle} placeholder="sk-..." value={item.apiKey}
+                                                           onChange={e => handleApiKeyItemChange(item._id, 'apiKey', e.target.value)} />
+                                                </div>
+                                                <div>
+                                                    <label style={{ ...labelStyle, fontSize: 12 }}>API URL</label>
+                                                    <input style={inputStyle} placeholder="http://localhost:11434" value={item.apiUrl}
+                                                           onChange={e => handleApiKeyItemChange(item._id, 'apiUrl', e.target.value)} />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
                             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                                <button onClick={() => { setShowModal(false); setForm(INIT_FORM); }}
+                                <button onClick={() => { setShowModal(false); setForm(INIT_FORM); setApiKeyItems([newApiKeyItem()]); }}
                                         style={{ background: '#f4f4f8', color: '#666', border: 'none', borderRadius: 8, padding: '10px 20px', fontSize: 14, cursor: 'pointer' }}>취소</button>
                                 <button onClick={handleCreate}
                                         style={{ background: 'linear-gradient(135deg, #1E6FFF, #4f8eff)', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 24px', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>생성</button>
@@ -361,34 +559,34 @@ export default function TenantPage() {
                             </div>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
                                 <CodeSelect label="회사" value={editForm.company || ''} codes={companyCodes}
-                                            onChange={v => setEditForm(p => ({ ...p, company: v }))} />
-                                <CodeSelect label="부서" value={editForm.department || ''} codes={departmentCodes}
-                                            onChange={v => setEditForm(p => ({ ...p, department: v }))} />
+                                            onChange={v => setEditForm(p => ({ ...p, company: v, department: '', project: '' }))} />
+                                <CodeSelect label="부서" value={editForm.department || ''} codes={editFilteredDeptCodes.length > 0 ? editFilteredDeptCodes : departmentCodes}
+                                            onChange={v => setEditForm(p => ({ ...p, department: v, project: '' }))} />
                             </div>
                             <div style={{ marginBottom: 16 }}>
-                                <CodeSelect label="프로젝트" value={editForm.project || ''} codes={projectCodes}
+                                <CodeSelect label="프로젝트" value={editForm.project || ''} codes={editFilteredProjCodes.length > 0 ? editFilteredProjCodes : projectCodes}
                                             onChange={v => setEditForm(p => ({ ...p, project: v }))} />
                             </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
-                                <div>
-                                    <label style={labelStyle}>AI 프로바이더</label>
-                                    <select style={selectStyle} value={editForm.aiProvider || ''}
-                                            onChange={e => setEditForm(p => ({ ...p, aiProvider: e.target.value }))}>
-                                        {providerCodes.length > 0
-                                            ? providerCodes.map(c => <option key={c.id} value={c.code}>{c.codeName}</option>)
-                                            : ['OLLAMA','OPENAI','CLAUDE','GEMINI'].map(p => <option key={p} value={p}>{p}</option>)
-                                        }
-                                    </select>
+                            <div style={{ marginBottom: 24, background: '#f8f9ff', borderRadius: 10, padding: '14px 16px', border: '1px solid #e8eeff' }}>
+                                <div style={{ fontSize: 13, fontWeight: 700, color: '#1E6FFF', marginBottom: 8 }}>AI Provider / Model 설정</div>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>
+                                    {(editTarget?.apiKeys && editTarget.apiKeys.length > 0) ? editTarget.apiKeys.map((k: TenantApiKey) => (
+                                        <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                            <span style={{
+                                                background: `${PROVIDER_COLOR[k.provider] || '#888'}18`,
+                                                color: PROVIDER_COLOR[k.provider] || '#888',
+                                                padding: '2px 10px', borderRadius: 12, fontSize: 11, fontWeight: 600,
+                                            }}>{k.provider}</span>
+                                            <span style={{ fontSize: 12, color: '#555' }}>
+                                                {modelCodes.find(m => m.code === k.model)?.codeName || k.model}
+                                            </span>
+                                        </div>
+                                    )) : (
+                                        <span style={{ fontSize: 12, color: '#aaa' }}>등록된 Provider/Model 없음</span>
+                                    )}
                                 </div>
-                                <div>
-                                    <label style={labelStyle}>AI 모델</label>
-                                    <select style={selectStyle} value={editForm.aiModel || ''}
-                                            onChange={e => setEditForm(p => ({ ...p, aiModel: e.target.value }))}>
-                                        {modelCodes.length > 0
-                                            ? modelCodes.map(c => <option key={c.id} value={c.code}>{c.codeName}</option>)
-                                            : <option value="qwen2.5-coder:14b">qwen2.5-coder:14b</option>
-                                        }
-                                    </select>
+                                <div style={{ fontSize: 12, color: '#888' }}>
+                                    ※ Provider/Model 추가·삭제는 목록의 <strong style={{ color: '#16a34a' }}>AI Key 관리</strong> 버튼을 이용하세요.
                                 </div>
                             </div>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 24 }}>
@@ -419,20 +617,25 @@ export default function TenantPage() {
                 {/* ── API Key 관리 모달 ── */}
                 {currentApiKeyTenant && (
                     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-                        <div style={{ background: '#fff', borderRadius: 16, padding: 32, width: 560, boxShadow: '0 20px 60px rgba(0,0,0,0.2)', maxHeight: '90vh', overflowY: 'auto' }}>
+                        <div style={{ background: '#fff', borderRadius: 16, padding: 32, width: 600, boxShadow: '0 20px 60px rgba(0,0,0,0.2)', maxHeight: '90vh', overflowY: 'auto' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#1a1a2e' }}>AI Provider API Key 관리</h2>
+                                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#1a1a2e' }}>AI Provider / Model 관리</h2>
                                 <button onClick={() => setApiKeyTarget(null)}
                                         style={{ background: 'none', border: 'none', fontSize: 22, cursor: 'pointer', color: '#888' }}>×</button>
                             </div>
                             <p style={{ margin: '0 0 20px', fontSize: 13, color: '#888' }}>{currentApiKeyTenant.name}</p>
 
-                            {/* 등록된 API Key 목록 */}
+                            {/* 등록된 목록 */}
                             <div style={{ marginBottom: 20 }}>
-                                <h3 style={{ fontSize: 14, fontWeight: 700, color: '#1a1a2e', marginBottom: 10 }}>등록된 API Keys</h3>
+                                <h3 style={{ fontSize: 14, fontWeight: 700, color: '#1a1a2e', marginBottom: 10 }}>
+                                    등록된 Provider/Model
+                                    <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 400, color: '#888' }}>
+                                        {currentApiKeyTenant.apiKeys?.length || 0}건
+                                    </span>
+                                </h3>
                                 {!currentApiKeyTenant.apiKeys || currentApiKeyTenant.apiKeys.length === 0 ? (
                                     <div style={{ textAlign: 'center', padding: '16px 0', color: '#aaa', fontSize: 13, background: '#fafbff', borderRadius: 8 }}>
-                                        등록된 API Key가 없습니다
+                                        등록된 항목이 없습니다
                                     </div>
                                 ) : (
                                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
@@ -445,16 +648,16 @@ export default function TenantPage() {
                                         </thead>
                                         <tbody>
                                         {currentApiKeyTenant.apiKeys.map((k: TenantApiKey) => (
-                                            <tr key={k.id} style={{ borderBottom: '1px solid #f0f0f0' }}>
+                                            <tr key={k.id} style={{ borderBottom: '1px solid #f0f0f0', background: editingApiKeyId === k.id ? '#fffbeb' : '' }}>
                                                 <td style={{ padding: '8px 10px' }}>
-                                                        <span style={{
-                                                            background: `${PROVIDER_COLOR[k.provider] || '#888'}18`,
-                                                            color: PROVIDER_COLOR[k.provider] || '#888',
-                                                            padding: '2px 8px', borderRadius: 12, fontSize: 11, fontWeight: 600,
-                                                        }}>{k.provider}</span>
+                                                    <span style={{
+                                                        background: `${PROVIDER_COLOR[k.provider] || '#888'}18`,
+                                                        color: PROVIDER_COLOR[k.provider] || '#888',
+                                                        padding: '2px 8px', borderRadius: 12, fontSize: 11, fontWeight: 600,
+                                                    }}>{k.provider}</span>
                                                 </td>
                                                 <td style={{ padding: '8px 10px', color: '#555', fontSize: 12 }}>
-                                                    {k.model || '-'}
+                                                    {modelCodes.find(m => m.code === k.model)?.codeName || k.model || '-'}
                                                 </td>
                                                 <td style={{ padding: '8px 10px', color: '#555' }}>
                                                     {k.apiKey ? `${k.apiKey.substring(0, 12)}...` : '-'}
@@ -463,15 +666,19 @@ export default function TenantPage() {
                                                     {k.apiUrl || '-'}
                                                 </td>
                                                 <td style={{ padding: '8px 10px' }}>
-                                                        <span style={{
-                                                            background: k.active ? '#d1fae5' : '#fee2e2',
-                                                            color: k.active ? '#065f46' : '#991b1b',
-                                                            padding: '2px 8px', borderRadius: 12, fontSize: 11, fontWeight: 600,
-                                                        }}>{k.active ? '활성' : '비활성'}</span>
+                                                    <span style={{
+                                                        background: k.active ? '#d1fae5' : '#fee2e2',
+                                                        color: k.active ? '#065f46' : '#991b1b',
+                                                        padding: '2px 8px', borderRadius: 12, fontSize: 11, fontWeight: 600,
+                                                    }}>{k.active ? '활성' : '비활성'}</span>
                                                 </td>
                                                 <td style={{ padding: '8px 10px' }}>
-                                                    <button onClick={() => handleApiKeyDelete(currentApiKeyTenant.id, k.id)}
-                                                            style={{ background: '#fee2e2', color: '#991b1b', border: 'none', borderRadius: 6, padding: '3px 8px', fontSize: 11, cursor: 'pointer', fontWeight: 500 }}>삭제</button>
+                                                    <div style={{ display: 'flex', gap: 4 }}>
+                                                        <button onClick={() => handleApiKeyEditStart(k)}
+                                                                style={{ background: '#e8eeff', color: '#1E6FFF', border: 'none', borderRadius: 6, padding: '3px 8px', fontSize: 11, cursor: 'pointer', fontWeight: 500 }}>수정</button>
+                                                        <button onClick={() => handleApiKeyDelete(currentApiKeyTenant.id, k.id)}
+                                                                style={{ background: '#fee2e2', color: '#991b1b', border: 'none', borderRadius: 6, padding: '3px 8px', fontSize: 11, cursor: 'pointer', fontWeight: 500 }}>삭제</button>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         ))}
@@ -480,13 +687,22 @@ export default function TenantPage() {
                                 )}
                             </div>
 
-                            {/* API Key 추가 폼 */}
+                            {/* 추가/수정 폼 */}
                             <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: 20 }}>
-                                <h3 style={{ fontSize: 14, fontWeight: 700, color: '#1a1a2e', marginBottom: 14 }}>API Key 등록/수정</h3>
+                                <h3 style={{ fontSize: 14, fontWeight: 700, color: editingApiKeyId !== null ? '#d97706' : '#1a1a2e', marginBottom: 14 }}>
+                                    {editingApiKeyId !== null ? '✏️ Provider/Model 수정' : 'Provider/Model 추가'}
+                                </h3>
+                                {editingApiKeyId !== null && (
+                                    <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '8px 12px', marginBottom: 12, fontSize: 12, color: '#92400e' }}>
+                                        Provider/Model은 변경 불가합니다. API Key, URL, 상태만 수정 가능합니다.
+                                    </div>
+                                )}
                                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
                                     <div>
                                         <label style={labelStyle}>Provider</label>
-                                        <select style={selectStyle} value={apiKeyForm.provider}
+                                        <select style={{ ...selectStyle, background: editingApiKeyId !== null ? '#f4f4f8' : '#fff' }}
+                                                value={apiKeyForm.provider}
+                                                disabled={editingApiKeyId !== null}
                                                 onChange={e => setApiKeyForm(p => ({ ...p, provider: e.target.value }))}>
                                             {providerCodes.length > 0
                                                 ? providerCodes.map(c => <option key={c.id} value={c.code}>{c.codeName}</option>)
@@ -495,51 +711,51 @@ export default function TenantPage() {
                                         </select>
                                     </div>
                                     <div>
-                                        <label style={labelStyle}>상태</label>
-                                        <select style={selectStyle} value={String(apiKeyForm.active)}
-                                                onChange={e => setApiKeyForm(p => ({ ...p, active: e.target.value === 'true' }))}>
-                                            <option value="true">활성</option>
-                                            <option value="false">비활성</option>
+                                        <label style={labelStyle}>Model</label>
+                                        <select style={{ ...selectStyle, background: editingApiKeyId !== null ? '#f4f4f8' : '#fff' }}
+                                                value={apiKeyForm.model}
+                                                disabled={editingApiKeyId !== null}
+                                                onChange={e => setApiKeyForm(p => ({ ...p, model: e.target.value }))}>
+                                            <option value="">-- 모델 선택 --</option>
+                                            {(apiKeyFilteredModelCodes.length > 0 ? apiKeyFilteredModelCodes : modelCodes)
+                                                .map(c => <option key={c.id} value={c.code}>{c.codeName}</option>)}
                                         </select>
                                     </div>
                                 </div>
-                                <div style={{ marginBottom: 12 }}>
-                                    <label style={labelStyle}>AI 모델</label>
-                                    <select style={selectStyle} value={apiKeyForm.model}
-                                            onChange={e => setApiKeyForm(p => ({ ...p, model: e.target.value }))}>
-                                        <option value="">-- 모델 선택 --</option>
-                                        {modelCodes
-                                            .filter(c => {
-                                                const prov = apiKeyForm.provider.toUpperCase();
-                                                const code = c.code.toLowerCase();
-                                                if (prov === 'OLLAMA') return code.includes('qwen') || code.includes('llama') || code.includes('mistral');
-                                                if (prov === 'OPENAI') return code.includes('gpt');
-                                                if (prov === 'CLAUDE') return code.includes('claude');
-                                                if (prov === 'GEMINI') return code.includes('gemini');
-                                                return true;
-                                            })
-                                            .map(c => <option key={c.id} value={c.code}>{c.codeName}</option>)
-                                        }
-                                    </select>
-                                </div>
-                                <div style={{ marginBottom: 12 }}>
-                                    <label style={labelStyle}>API Key <span style={{ color: '#aaa', fontWeight: 400 }}>(Ollama는 생략 가능)</span></label>
-                                    <input style={inputStyle} placeholder="sk-..." value={apiKeyForm.apiKey}
-                                           onChange={e => setApiKeyForm(p => ({ ...p, apiKey: e.target.value }))} />
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+                                    <div>
+                                        <label style={labelStyle}>API Key <span style={{ color: '#aaa', fontWeight: 400 }}>(Ollama 생략 가능)</span></label>
+                                        <input style={inputStyle} placeholder="sk-..." value={apiKeyForm.apiKey}
+                                               onChange={e => setApiKeyForm(p => ({ ...p, apiKey: e.target.value }))} />
+                                    </div>
+                                    <div>
+                                        <label style={labelStyle}>API URL</label>
+                                        <input style={inputStyle} placeholder="http://localhost:11434" value={apiKeyForm.apiUrl}
+                                               onChange={e => setApiKeyForm(p => ({ ...p, apiUrl: e.target.value }))} />
+                                    </div>
                                 </div>
                                 <div style={{ marginBottom: 16 }}>
-                                    <label style={labelStyle}>API URL <span style={{ color: '#aaa', fontWeight: 400 }}>(Ollama endpoint 등)</span></label>
-                                    <input style={inputStyle} placeholder="http://localhost:11434" value={apiKeyForm.apiUrl}
-                                           onChange={e => setApiKeyForm(p => ({ ...p, apiUrl: e.target.value }))} />
+                                    <label style={labelStyle}>상태</label>
+                                    <select style={{ ...selectStyle, width: 'auto', minWidth: 120 }} value={String(apiKeyForm.active)}
+                                            onChange={e => setApiKeyForm(p => ({ ...p, active: e.target.value === 'true' }))}>
+                                        <option value="true">활성</option>
+                                        <option value="false">비활성</option>
+                                    </select>
                                 </div>
                                 {apiKeyError && (
                                     <div style={{ background: '#fee2e2', color: '#991b1b', padding: '10px 14px', borderRadius: 8, fontSize: 13, marginBottom: 12 }}>{apiKeyError}</div>
                                 )}
                                 <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                                    <button onClick={() => setApiKeyTarget(null)}
+                                    {editingApiKeyId !== null && (
+                                        <button onClick={handleApiKeyEditCancel}
+                                                style={{ background: '#f4f4f8', color: '#666', border: 'none', borderRadius: 8, padding: '10px 20px', fontSize: 14, cursor: 'pointer' }}>취소</button>
+                                    )}
+                                    <button onClick={() => { handleApiKeyEditCancel(); setApiKeyTarget(null); }}
                                             style={{ background: '#f4f4f8', color: '#666', border: 'none', borderRadius: 8, padding: '10px 20px', fontSize: 14, cursor: 'pointer' }}>닫기</button>
                                     <button onClick={handleApiKeySave}
-                                            style={{ background: 'linear-gradient(135deg, #1E6FFF, #4f8eff)', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 24px', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>저장</button>
+                                            style={{ background: editingApiKeyId !== null ? 'linear-gradient(135deg, #d97706, #f59e0b)' : 'linear-gradient(135deg, #1E6FFF, #4f8eff)', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 24px', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+                                        {editingApiKeyId !== null ? '수정 저장' : '추가'}
+                                    </button>
                                 </div>
                             </div>
                         </div>

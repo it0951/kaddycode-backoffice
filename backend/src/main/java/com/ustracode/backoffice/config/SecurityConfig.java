@@ -42,6 +42,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/history/**").hasRole("ADMIN")  // ← 추가
                         .requestMatchers("/api/code-groups/**").authenticated()
                         .requestMatchers("/api/codes/**").authenticated()
+                        .requestMatchers("/api/code-relations/**").authenticated()  // ← 추가
                         .requestMatchers("/api/users/verify-email").permitAll()
                         .anyRequest().authenticated()
                 )

@@ -10,14 +10,14 @@ import java.util.Optional;
 
 public interface CodeGroupRepository extends JpaRepository<CodeGroup, Long> {
 
-    Optional<CodeGroup> findByGroupCode(String groupCode);
+    List<CodeGroup> findAllByOrderBySortOrderAscIdAsc();
 
     boolean existsByGroupCode(String groupCode);
 
-    @Query("SELECT cg FROM CodeGroup cg WHERE " +
-            "(:keyword IS NULL OR cg.groupCode LIKE %:keyword% OR cg.groupName LIKE %:keyword%) " +
-            "ORDER BY cg.sortOrder ASC, cg.id ASC")
-    List<CodeGroup> searchByKeyword(@Param("keyword") String keyword);
+    Optional<CodeGroup> findByGroupCode(String groupCode);  // ← 추가
 
-    List<CodeGroup> findAllByOrderBySortOrderAscIdAsc();
+    @Query("SELECT g FROM CodeGroup g WHERE " +
+            "(:keyword IS NULL OR g.groupCode LIKE %:keyword% OR g.groupName LIKE %:keyword%) " +
+            "ORDER BY g.sortOrder ASC, g.id ASC")
+    List<CodeGroup> searchByKeyword(@Param("keyword") String keyword);
 }

@@ -18,7 +18,7 @@ export interface TenantApiKeyRequest {
     apiKey: string;
     apiUrl: string;
     model: string;      // ← 추가
-    active: boolean;
+    active?: boolean;
 }
 
 export interface Tenant {
@@ -44,7 +44,8 @@ export interface CreateTenantRequest {
     aiProvider: string;
     aiModel: string;
     internalServerUrl: string;
-    active?: boolean;
+    active?: boolean;        // ← 추가
+    apiKeys?: TenantApiKeyRequest[];
 }
 
 export const tenantApi = {
@@ -75,4 +76,7 @@ export const tenantApi = {
 
     deleteApiKey: (tenantId: number, apiKeyId: number) =>
         api.delete(`/tenants/${tenantId}/api-keys/${apiKeyId}`),
+
+    updateApiKey: (tenantId: number, apiKeyId: number, data: Partial<TenantApiKeyRequest>) =>
+        api.put<TenantApiKey>(`/tenants/${tenantId}/api-keys/${apiKeyId}`, data),
 };

@@ -115,7 +115,7 @@ function CodeModal({ groupId, initial, onSave, onClose }: {
                 <div>
                     <label style={labelStyle}>코드 *</label>
                     <input style={inputStyle} value={form.code} disabled={!!initial}
-                           onChange={e => setForm(f => ({ ...f, code: e.target.value.toUpperCase() }))}
+                           onChange={e => setForm(f => ({ ...f, code: e.target.value }))}
                            placeholder="예: ADMIN" />
                 </div>
                 <div>

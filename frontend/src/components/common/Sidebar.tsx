@@ -14,7 +14,8 @@ const navItems: NavItem[] = [
     { path: '/tenant', label: '테넌트 관리', icon: '🏢' },
     { path: '/users', label: '사용자 관리', icon: '👥' },
     { path: '/history', label: '질문/응답 조회', icon: '💬' },
-    { path: '/codes', label: '코드 관리', icon: '🗂️' }
+    { path: '/codes', label: '코드 관리', icon: '🗂️' },
+    { path: '/relations', label: '계층 관계 관리', icon: '🔗' },  // ← 추가
 ];
 
 export default function Sidebar() {

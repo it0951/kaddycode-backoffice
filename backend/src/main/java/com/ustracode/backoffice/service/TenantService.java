@@ -54,17 +54,47 @@ public class TenantService {
             throw new RuntimeException("Tenant name already exists: " + req.getName());
         }
         String apiKey = "usk-" + UUID.randomUUID().toString().replace("-", "");
+
+        // 기본 Provider/Model: apiKeys 첫번째 항목 또는 기존 필드
+        String defaultProvider = "OLLAMA";
+        String defaultModel = "qwen2.5-coder:14b";
+        if (req.getApiKeys() != null && !req.getApiKeys().isEmpty()) {
+            defaultProvider = req.getApiKeys().get(0).getProvider();
+            defaultModel = req.getApiKeys().get(0).getModel();
+        } else if (req.getAiProvider() != null) {
+            defaultProvider = req.getAiProvider();
+            defaultModel = req.getAiModel();
+        }
+
         Tenant tenant = Tenant.builder()
                 .name(req.getName())
                 .apiKey(apiKey)
                 .company(req.getCompany())
                 .department(req.getDepartment())
                 .project(req.getProject())
-                .aiProvider(req.getAiProvider() != null ? req.getAiProvider() : "OLLAMA")
-                .aiModel(req.getAiModel() != null ? req.getAiModel() : "qwen2.5-coder:14b")
+                .aiProvider(defaultProvider)
+                .aiModel(defaultModel)
                 .internalServerUrl(req.getInternalServerUrl())
                 .build();
-        return TenantDto.Response.from(tenantRepository.save(tenant));
+        tenant = tenantRepository.save(tenant);
+
+        // apiKeys 다건 저장
+        if (req.getApiKeys() != null && !req.getApiKeys().isEmpty()) {
+            final Tenant savedTenant = tenant;
+            List<TenantApiKey> keys = req.getApiKeys().stream()
+                    .map(k -> TenantApiKey.builder()
+                            .tenant(savedTenant)
+                            .provider(k.getProvider())
+                            .apiKey(k.getApiKey())
+                            .apiUrl(k.getApiUrl())
+                            .model(k.getModel())
+                            .active(k.getActive() != null ? k.getActive() : true)
+                            .build())
+                    .collect(Collectors.toList());
+            tenantApiKeyRepository.saveAll(keys);
+        }
+
+        return TenantDto.Response.withApiKeys(tenant, getApiKeys(tenant.getId()));
     }
 
     public TenantDto.Response update(Long id, TenantDto.UpdateRequest req) {
@@ -104,15 +134,22 @@ public class TenantService {
         Tenant tenant = tenantRepository.findById(tenantId)
                 .orElseThrow(() -> new RuntimeException("Tenant not found: " + tenantId));
 
-        // 이미 존재하면 update, 없으면 create
-        TenantApiKey apiKey = tenantApiKeyRepository
-                .findByTenantIdAndProvider(tenantId, req.getProvider())
-                .orElse(TenantApiKey.builder().tenant(tenant).provider(req.getProvider()).build());
+        // provider + model 조합 중복 체크
+        boolean exists = tenantApiKeyRepository
+                .existsByTenantIdAndProviderAndModel(tenantId, req.getProvider(), req.getModel());
+        if (exists) {
+            throw new RuntimeException("이미 등록된 Provider+Model 조합입니다: "
+                    + req.getProvider() + " / " + req.getModel());
+        }
 
-        apiKey.setApiKey(req.getApiKey());
-        apiKey.setApiUrl(req.getApiUrl());
-        apiKey.setModel(req.getModel());    // ← 추가
-        apiKey.setActive(req.getActive() != null ? req.getActive() : true);
+        TenantApiKey apiKey = TenantApiKey.builder()
+                .tenant(tenant)
+                .provider(req.getProvider())
+                .apiKey(req.getApiKey())
+                .apiUrl(req.getApiUrl())
+                .model(req.getModel())
+                .active(req.getActive() != null ? req.getActive() : true)
+                .build();
 
         return TenantApiKeyDto.from(tenantApiKeyRepository.save(apiKey));
     }
@@ -124,5 +161,17 @@ public class TenantService {
             throw new RuntimeException("ApiKey does not belong to tenant: " + tenantId);
         }
         tenantApiKeyRepository.delete(key);
+    }
+
+    public TenantApiKeyDto updateApiKey(Long tenantId, Long apiKeyId, TenantApiKeyRequest req) {
+        TenantApiKey key = tenantApiKeyRepository.findById(apiKeyId)
+                .orElseThrow(() -> new RuntimeException("ApiKey not found: " + apiKeyId));
+        if (!key.getTenant().getId().equals(tenantId)) {
+            throw new RuntimeException("ApiKey does not belong to tenant: " + tenantId);
+        }
+        if (req.getApiKey() != null) key.setApiKey(req.getApiKey());
+        if (req.getApiUrl() != null) key.setApiUrl(req.getApiUrl());
+        if (req.getActive() != null) key.setActive(req.getActive());
+        return TenantApiKeyDto.from(tenantApiKeyRepository.save(key));
     }
 }
