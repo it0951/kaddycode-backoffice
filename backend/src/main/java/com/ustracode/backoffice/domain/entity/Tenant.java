@@ -6,7 +6,6 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Entity
 @Table(name = "tenants")
@@ -38,14 +37,17 @@ public class Tenant {
     @Column(name = "internal_server_url")
     private String internalServerUrl;
 
-    @Column(name = "company", length = 100)
-    private String company;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "company_code_id")
+    private Code companyCode;
 
-    @Column(name = "department", length = 100)
-    private String department;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "department_code_id")
+    private Code departmentCode;
 
-    @Column(name = "project", length = 100)
-    private String project;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "project_code_id")
+    private Code projectCode;
 
     @Builder.Default
     private Boolean active = true;

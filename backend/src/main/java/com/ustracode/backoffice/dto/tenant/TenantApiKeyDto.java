@@ -14,10 +14,14 @@ public class TenantApiKeyDto {
 
     private Long id;
     private Long tenantId;
-    private String provider;
+    private Long providerCodeId;
+    private String provider;       // codes.code (예: OLLAMA)
+    private String providerName;   // codes.code_name (예: Ollama)
+    private Long modelCodeId;
+    private String model;          // codes.code (예: qwen2.5-coder:14b)
+    private String modelName;      // codes.code_name
     private String apiKey;
     private String apiUrl;
-    private String model;       // ← 추가
     private Boolean active;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -26,10 +30,14 @@ public class TenantApiKeyDto {
         return TenantApiKeyDto.builder()
                 .id(key.getId())
                 .tenantId(key.getTenant().getId())
-                .provider(key.getProvider())
+                .providerCodeId(key.getProviderCode().getId())
+                .provider(key.getProviderCode().getCode())
+                .providerName(key.getProviderCode().getCodeName())
+                .modelCodeId(key.getModelCode().getId())
+                .model(key.getModelCode().getCode())
+                .modelName(key.getModelCode().getCodeName())
                 .apiKey(key.getApiKey())
                 .apiUrl(key.getApiUrl())
-                .model(key.getModel())              // ← 추가
                 .active(key.getActive())
                 .createdAt(key.getCreatedAt())
                 .updatedAt(key.getUpdatedAt())

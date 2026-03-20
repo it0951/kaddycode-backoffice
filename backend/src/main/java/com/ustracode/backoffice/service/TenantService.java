@@ -1,11 +1,13 @@
 package com.ustracode.backoffice.service;
 
+import com.ustracode.backoffice.domain.entity.Code;
 import com.ustracode.backoffice.domain.entity.Tenant;
 import com.ustracode.backoffice.domain.entity.TenantApiKey;
 import com.ustracode.backoffice.dto.common.PageResponse;
 import com.ustracode.backoffice.dto.tenant.TenantApiKeyDto;
 import com.ustracode.backoffice.dto.tenant.TenantApiKeyRequest;
 import com.ustracode.backoffice.dto.tenant.TenantDto;
+import com.ustracode.backoffice.repository.CodeRepository;
 import com.ustracode.backoffice.repository.TenantApiKeyRepository;
 import com.ustracode.backoffice.repository.TenantRepository;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +28,7 @@ public class TenantService {
 
     private final TenantRepository tenantRepository;
     private final TenantApiKeyRepository tenantApiKeyRepository;
+    private final CodeRepository codeRepository;
 
     // ── Tenant CRUD ───────────────────────────────────────────────
 
@@ -55,23 +58,28 @@ public class TenantService {
         }
         String apiKey = "usk-" + UUID.randomUUID().toString().replace("-", "");
 
-        // 기본 Provider/Model: apiKeys 첫번째 항목 또는 기존 필드
+        // companyCode, departmentCode, projectCode FK 조회
+        Code companyCode = req.getCompanyCodeId() != null
+                ? codeRepository.findById(req.getCompanyCodeId()).orElse(null) : null;
+        Code departmentCode = req.getDepartmentCodeId() != null
+                ? codeRepository.findById(req.getDepartmentCodeId()).orElse(null) : null;
+        Code projectCode = req.getProjectCodeId() != null
+                ? codeRepository.findById(req.getProjectCodeId()).orElse(null) : null;
+
+        // 기본 Provider/Model: apiKeys 첫번째 항목
         String defaultProvider = "OLLAMA";
         String defaultModel = "qwen2.5-coder:14b";
         if (req.getApiKeys() != null && !req.getApiKeys().isEmpty()) {
             defaultProvider = req.getApiKeys().get(0).getProvider();
             defaultModel = req.getApiKeys().get(0).getModel();
-        } else if (req.getAiProvider() != null) {
-            defaultProvider = req.getAiProvider();
-            defaultModel = req.getAiModel();
         }
 
         Tenant tenant = Tenant.builder()
                 .name(req.getName())
                 .apiKey(apiKey)
-                .company(req.getCompany())
-                .department(req.getDepartment())
-                .project(req.getProject())
+                .companyCode(companyCode)
+                .departmentCode(departmentCode)
+                .projectCode(projectCode)
                 .aiProvider(defaultProvider)
                 .aiModel(defaultModel)
                 .internalServerUrl(req.getInternalServerUrl())
@@ -82,14 +90,30 @@ public class TenantService {
         if (req.getApiKeys() != null && !req.getApiKeys().isEmpty()) {
             final Tenant savedTenant = tenant;
             List<TenantApiKey> keys = req.getApiKeys().stream()
-                    .map(k -> TenantApiKey.builder()
-                            .tenant(savedTenant)
-                            .provider(k.getProvider())
-                            .apiKey(k.getApiKey())
-                            .apiUrl(k.getApiUrl())
-                            .model(k.getModel())
-                            .active(k.getActive() != null ? k.getActive() : true)
-                            .build())
+                    .map(k -> {
+                        // providerCodeId 우선, null이면 provider 문자열로 fallback
+                        Code providerCode = k.getProviderCodeId() != null
+                                ? codeRepository.findById(k.getProviderCodeId())
+                                .orElseThrow(() -> new RuntimeException("Provider code not found: " + k.getProviderCodeId()))
+                                : codeRepository.findByGroupCodeAndCode("AI_PROVIDER", k.getProvider())
+                                .orElseThrow(() -> new RuntimeException("Provider code not found: " + k.getProvider()));
+
+                        // modelCodeId 우선, null이면 model 문자열로 fallback
+                        Code modelCode = k.getModelCodeId() != null
+                                ? codeRepository.findById(k.getModelCodeId())
+                                .orElseThrow(() -> new RuntimeException("Model code not found: " + k.getModelCodeId()))
+                                : codeRepository.findByGroupCodeAndCode("AI_MODEL", k.getModel())
+                                .orElseThrow(() -> new RuntimeException("Model code not found: " + k.getModel()));
+
+                        return TenantApiKey.builder()
+                                .tenant(savedTenant)
+                                .providerCode(providerCode)
+                                .modelCode(modelCode)
+                                .apiKey(k.getApiKey())
+                                .apiUrl(k.getApiUrl())
+                                .active(k.getActive() != null ? k.getActive() : true)
+                                .build();
+                    })
                     .collect(Collectors.toList());
             tenantApiKeyRepository.saveAll(keys);
         }
@@ -101,9 +125,12 @@ public class TenantService {
         Tenant tenant = tenantRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Tenant not found: " + id));
         if (req.getName() != null) tenant.setName(req.getName());
-        if (req.getCompany() != null) tenant.setCompany(req.getCompany());
-        if (req.getDepartment() != null) tenant.setDepartment(req.getDepartment());
-        if (req.getProject() != null) tenant.setProject(req.getProject());
+        if (req.getCompanyCodeId() != null)
+            tenant.setCompanyCode(codeRepository.findById(req.getCompanyCodeId()).orElse(null));
+        if (req.getDepartmentCodeId() != null)
+            tenant.setDepartmentCode(codeRepository.findById(req.getDepartmentCodeId()).orElse(null));
+        if (req.getProjectCodeId() != null)
+            tenant.setProjectCode(codeRepository.findById(req.getProjectCodeId()).orElse(null));
         if (req.getAiProvider() != null) tenant.setAiProvider(req.getAiProvider());
         if (req.getAiModel() != null) tenant.setAiModel(req.getAiModel());
         if (req.getInternalServerUrl() != null) tenant.setInternalServerUrl(req.getInternalServerUrl());
@@ -126,28 +153,29 @@ public class TenantService {
     // ── TenantApiKey CRUD ─────────────────────────────────────────
 
     public List<TenantApiKeyDto> getApiKeys(Long tenantId) {
-        return tenantApiKeyRepository.findByTenantIdOrderByProvider(tenantId)
+        return tenantApiKeyRepository.findByTenantIdOrderByProviderCodeId(tenantId)
                 .stream().map(TenantApiKeyDto::from).collect(Collectors.toList());
     }
 
     public TenantApiKeyDto saveApiKey(Long tenantId, TenantApiKeyRequest req) {
         Tenant tenant = tenantRepository.findById(tenantId)
                 .orElseThrow(() -> new RuntimeException("Tenant not found: " + tenantId));
+        Code providerCode = codeRepository.findById(req.getProviderCodeId())
+                .orElseThrow(() -> new RuntimeException("Provider code not found: " + req.getProviderCodeId()));
+        Code modelCode = codeRepository.findById(req.getModelCodeId())
+                .orElseThrow(() -> new RuntimeException("Model code not found: " + req.getModelCodeId()));
 
-        // provider + model 조합 중복 체크
-        boolean exists = tenantApiKeyRepository
-                .existsByTenantIdAndProviderAndModel(tenantId, req.getProvider(), req.getModel());
-        if (exists) {
-            throw new RuntimeException("이미 등록된 Provider+Model 조합입니다: "
-                    + req.getProvider() + " / " + req.getModel());
+        if (tenantApiKeyRepository.existsByTenantIdAndProviderCodeIdAndModelCodeId(
+                tenantId, req.getProviderCodeId(), req.getModelCodeId())) {
+            throw new RuntimeException("이미 등록된 Provider+Model 조합입니다.");
         }
 
         TenantApiKey apiKey = TenantApiKey.builder()
                 .tenant(tenant)
-                .provider(req.getProvider())
+                .providerCode(providerCode)
+                .modelCode(modelCode)
                 .apiKey(req.getApiKey())
                 .apiUrl(req.getApiUrl())
-                .model(req.getModel())
                 .active(req.getActive() != null ? req.getActive() : true)
                 .build();
 

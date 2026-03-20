@@ -150,7 +150,7 @@ public class UserService {
 
         // 인증 완료 시 user의 조직(company+department+project)으로 Tenant 자동 연결
         if (user.getCompany() != null && user.getDepartment() != null && user.getProject() != null) {
-            tenantRepository.findByCompanyAndDepartmentAndProject(
+            tenantRepository.findByCompanyCodeAndDepartmentCodeAndProjectCode(
                     user.getCompany(), user.getDepartment(), user.getProject()
             ).ifPresent(user::setTenant);
         }

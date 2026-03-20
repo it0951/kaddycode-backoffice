@@ -1,5 +1,6 @@
 package com.ustracode.backoffice.domain.code;
 
+import com.ustracode.backoffice.domain.entity.Code;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -10,7 +11,7 @@ import java.time.LocalDateTime;
 @Table(
         name = "code_relations",
         uniqueConstraints = @UniqueConstraint(
-                columnNames = {"parent_group_code", "parent_code", "child_group_code", "child_code"}
+                columnNames = {"parent_code_id", "child_code_id"}
         )
 )
 @Getter
@@ -24,17 +25,13 @@ public class CodeRelation {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "parent_group_code", nullable = false, length = 50)
-    private String parentGroupCode;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_code_id", nullable = false)
+    private Code parentCode;
 
-    @Column(name = "parent_code", nullable = false, length = 50)
-    private String parentCode;
-
-    @Column(name = "child_group_code", nullable = false, length = 50)
-    private String childGroupCode;
-
-    @Column(name = "child_code", nullable = false, length = 50)
-    private String childCode;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "child_code_id", nullable = false)
+    private Code childCode;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

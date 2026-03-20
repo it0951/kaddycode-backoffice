@@ -8,48 +8,45 @@ import java.util.List;
 
 public class TenantDto {
 
-    @Getter
-    @Setter
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @Builder
+    @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
     public static class CreateRequest {
         private String name;
-        private String company;
-        private String department;
-        private String project;
-        private String aiProvider;      // 기본 Provider (하위 호환)
-        private String aiModel;         // 기본 Model (하위 호환)
+        private Long companyCodeId;
+        private Long departmentCodeId;
+        private Long projectCodeId;
+        private String aiProvider;
+        private String aiModel;
         private String internalServerUrl;
-        private List<TenantApiKeyRequest> apiKeys;  // ← 추가: 다건 등록
+        private List<TenantApiKeyRequest> apiKeys;
     }
 
-    @Getter
-    @Setter
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @Builder
+    @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
     public static class UpdateRequest {
         private String name;
-        private String company;
-        private String department;
-        private String project;
+        private Long companyCodeId;
+        private Long departmentCodeId;
+        private Long projectCodeId;
         private String aiProvider;
         private String aiModel;
         private String internalServerUrl;
         private Boolean active;
-        private List<TenantApiKeyRequest> apiKeys;  // ← 추가: 수정 시 재등록
     }
 
-    @Getter
-    @Builder
+    @Getter @Builder
     public static class Response {
         private Long id;
         private String name;
         private String apiKey;
-        private String company;
+        // 조직 FK 기반
+        private Long companyCodeId;
+        private String company;       // codes.code
+        private String companyName;   // codes.code_name
+        private Long departmentCodeId;
         private String department;
+        private String departmentName;
+        private Long projectCodeId;
         private String project;
+        private String projectName;
         private String aiProvider;
         private String aiModel;
         private String internalServerUrl;
@@ -63,9 +60,15 @@ public class TenantDto {
                     .id(t.getId())
                     .name(t.getName())
                     .apiKey(t.getApiKey())
-                    .company(t.getCompany())
-                    .department(t.getDepartment())
-                    .project(t.getProject())
+                    .companyCodeId(t.getCompanyCode() != null ? t.getCompanyCode().getId() : null)
+                    .company(t.getCompanyCode() != null ? t.getCompanyCode().getCode() : null)
+                    .companyName(t.getCompanyCode() != null ? t.getCompanyCode().getCodeName() : null)
+                    .departmentCodeId(t.getDepartmentCode() != null ? t.getDepartmentCode().getId() : null)
+                    .department(t.getDepartmentCode() != null ? t.getDepartmentCode().getCode() : null)
+                    .departmentName(t.getDepartmentCode() != null ? t.getDepartmentCode().getCodeName() : null)
+                    .projectCodeId(t.getProjectCode() != null ? t.getProjectCode().getId() : null)
+                    .project(t.getProjectCode() != null ? t.getProjectCode().getCode() : null)
+                    .projectName(t.getProjectCode() != null ? t.getProjectCode().getCodeName() : null)
                     .aiProvider(t.getAiProvider())
                     .aiModel(t.getAiModel())
                     .internalServerUrl(t.getInternalServerUrl())
@@ -79,7 +82,9 @@ public class TenantDto {
             Response res = from(t);
             return Response.builder()
                     .id(res.id).name(res.name).apiKey(res.apiKey)
-                    .company(res.company).department(res.department).project(res.project)
+                    .companyCodeId(res.companyCodeId).company(res.company).companyName(res.companyName)
+                    .departmentCodeId(res.departmentCodeId).department(res.department).departmentName(res.departmentName)
+                    .projectCodeId(res.projectCodeId).project(res.project).projectName(res.projectName)
                     .aiProvider(res.aiProvider).aiModel(res.aiModel)
                     .internalServerUrl(res.internalServerUrl)
                     .active(res.active).createdAt(res.createdAt).updatedAt(res.updatedAt)

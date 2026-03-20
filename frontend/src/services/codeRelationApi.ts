@@ -29,9 +29,10 @@ export const codeRelationApi = {
             params: { parentGroupCode, childGroupCode }
         }).then(r => r.data),
 
-    getChildren: (parentGroupCode: string, parentCode: string) =>
+    // parentCodeId(Long) 기반으로 변경
+    getChildren: (parentCodeId: number) =>
         api.get<CodeRelationDto[]>('/code-relations/children', {
-            params: { parentGroupCode, parentCode }
+            params: { parentCodeId }
         }).then(r => r.data),
 
     create: (req: CodeRelationRequest) =>

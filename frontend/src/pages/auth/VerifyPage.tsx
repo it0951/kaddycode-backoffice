@@ -56,9 +56,9 @@ export default function VerifyPage() {
                                 다음 단계
                             </div>
                             <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: '#555', lineHeight: 2 }}>
-                                <li>VS Code에서 UstraCode Extension 열기</li>
-                                <li>관리자로부터 전달받은 Tenant API Key 입력</li>
-                                <li>AI 모델 선택 후 코딩 시작!</li>
+                                <li>이메일 수신한 링크를 누르면 이동하는 인증화면</li>
+                                <li>인증 후 일반 일반 사용자는 UstraCode연결 인증 코드 발송요청 버튼이 있는 모달팝업 오픈</li>
+                                <li>인증 후 일반 Admin 사용자는 로그인 페이지 이동</li>
                             </ol>
                         </div>
                     </div>

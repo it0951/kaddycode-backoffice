@@ -8,8 +8,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "tenant_api_keys",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"tenant_id", "provider", "model"}))
+@Table(name = "tenant_api_keys")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -25,8 +24,13 @@ public class TenantApiKey {
     @JoinColumn(name = "tenant_id", nullable = false)
     private Tenant tenant;
 
-    @Column(name = "provider", nullable = false, length = 50)
-    private String provider;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "provider_code_id", nullable = false)
+    private Code providerCode;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "model_code_id", nullable = false)
+    private Code modelCode;
 
     @Column(name = "api_key", length = 500)
     private String apiKey;
@@ -38,9 +42,6 @@ public class TenantApiKey {
     @Builder.Default
     private Boolean active = true;
 
-    @Column(name = "model", length = 100)
-    private String model;
-
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
@@ -48,6 +49,4 @@ public class TenantApiKey {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
-
-
 }

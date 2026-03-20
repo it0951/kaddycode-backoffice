@@ -48,7 +48,7 @@ export default function LoginPage() {
                             type="email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            placeholder="admin@ustracode.com"
+                            placeholder="userid@ustracode.com"
                             style={styles.input}
                             required
                         />

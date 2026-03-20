@@ -166,7 +166,9 @@ export default function TenantPage() {
     const loadModelsByProvider = async (providerCode: string): Promise<CodeDto[]> => {
         if (!providerCode) return modelCodes;
         try {
-            const relations = await codeRelationApi.getChildren('AI_PROVIDER', providerCode);
+            const parent = providerCodes.find(c => c.code === providerCode);
+            if (!parent) return modelCodes;
+            const relations = await codeRelationApi.getChildren(parent.id);
             const childCodes = relations.map(r => r.childCode);
             const filtered = modelCodes.filter(m => childCodes.includes(m.code));
             return filtered.length > 0 ? filtered : modelCodes;
@@ -179,7 +181,13 @@ export default function TenantPage() {
     ): Promise<CodeDto[]> => {
         if (!parentCode) return allCodes;
         try {
-            const relations = await codeRelationApi.getChildren(parentGroupCode, parentCode);
+            // parentGroupCode에 해당하는 코드 목록에서 id 조회
+            const allParentCodes = parentGroupCode === 'COMPANY' ? companyCodes
+                : parentGroupCode === 'DEPARTMENT' ? departmentCodes
+                    : providerCodes;
+            const parent = allParentCodes.find(c => c.code === parentCode);
+            if (!parent) return allCodes;
+            const relations = await codeRelationApi.getChildren(parent.id);
             const childCodes = relations.filter(r => r.childGroupCode === childGroupCode).map(r => r.childCode);
             const filtered = allCodes.filter(c => childCodes.includes(c.code));
             return filtered.length > 0 ? filtered : allCodes;

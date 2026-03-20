@@ -2,15 +2,13 @@ package com.ustracode.backoffice.dto.tenant;
 
 import lombok.*;
 
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class TenantApiKeyRequest {
-    private String provider;
+    private Long providerCodeId;
+    private Long modelCodeId;
+    private String provider;   // 하위 호환용 (읽기 전용, 사용 안 함)
+    private String model;      // 하위 호환용 (읽기 전용, 사용 안 함)
     private String apiKey;
     private String apiUrl;
-    private String model;       // ← 추가
     private Boolean active;
 }

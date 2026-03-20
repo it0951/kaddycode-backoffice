@@ -45,7 +45,7 @@ export default function HistoryPage() {
             <Sidebar />
             <main style={{ flex: 1, padding: '32px 36px', overflowY: 'auto', minWidth: 0 }}>
                 <div style={{ marginBottom: 24 }}>
-                    <h1 style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: '0 0 4px', letterSpacing: '-0.3px' }}>질문 이력 / 성능 조회</h1>
+                    <h1 style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: '0 0 4px', letterSpacing: '-0.3px' }}>AI 질문 이력 / 성능 조회</h1>
                     <p style={{ color: '#94a3b8', fontSize: 14, margin: 0 }}>AI 질문·응답 이력을 모니터링하고 응답시간·오류·캐시를 분석합니다.</p>
                 </div>
 

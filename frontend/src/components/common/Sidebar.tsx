@@ -10,12 +10,12 @@ interface NavItem {
 
 const navItems: NavItem[] = [
     { path: '/dashboard', label: '대시보드', icon: '📊' },
-    { path: '/masking', label: '마스킹 규칙', icon: '🛡️' },
-    { path: '/tenant', label: '테넌트 관리', icon: '🏢' },
     { path: '/users', label: '사용자 관리', icon: '👥' },
-    { path: '/history', label: '질문/응답 조회', icon: '💬' },
     { path: '/codes', label: '코드 관리', icon: '🗂️' },
-    { path: '/relations', label: '계층 관계 관리', icon: '🔗' },  // ← 추가
+    { path: '/relations', label: '코드 계층 관계 관리', icon: '🔗' },
+    { path: '/tenant', label: '테넌트 관리', icon: '🏢' },
+    { path: '/masking', label: '마스킹 규칙', icon: '🛡️' },
+    { path: '/history', label: 'AI 질문/응답 조회', icon: '💬' },
 ];
 
 export default function Sidebar() {

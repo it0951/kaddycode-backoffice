@@ -11,25 +11,38 @@ import java.time.LocalDateTime;
 public class CodeRelationDto {
 
     private Long id;
+
+    // Parent
+    private Long parentCodeId;
     private String parentGroupCode;
     private String parentCode;
-    private String childGroupCode;
-    private String childCode;
-    private LocalDateTime createdAt;
-
-    // 화면 표시용 (조인 없이 프론트에서 활용)
     private String parentGroupName;
     private String parentCodeName;
+
+    // Child
+    private Long childCodeId;
+    private String childGroupCode;
+    private String childCode;
     private String childGroupName;
     private String childCodeName;
+
+    private LocalDateTime createdAt;
 
     public static CodeRelationDto from(CodeRelation relation) {
         return CodeRelationDto.builder()
                 .id(relation.getId())
-                .parentGroupCode(relation.getParentGroupCode())
-                .parentCode(relation.getParentCode())
-                .childGroupCode(relation.getChildGroupCode())
-                .childCode(relation.getChildCode())
+                // Parent
+                .parentCodeId(relation.getParentCode().getId())
+                .parentGroupCode(relation.getParentCode().getCodeGroup().getGroupCode())
+                .parentCode(relation.getParentCode().getCode())
+                .parentGroupName(relation.getParentCode().getCodeGroup().getGroupName())
+                .parentCodeName(relation.getParentCode().getCodeName())
+                // Child
+                .childCodeId(relation.getChildCode().getId())
+                .childGroupCode(relation.getChildCode().getCodeGroup().getGroupCode())
+                .childCode(relation.getChildCode().getCode())
+                .childGroupName(relation.getChildCode().getCodeGroup().getGroupName())
+                .childCodeName(relation.getChildCode().getCodeName())
                 .createdAt(relation.getCreatedAt())
                 .build();
     }

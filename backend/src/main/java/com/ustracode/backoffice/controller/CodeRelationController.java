@@ -22,12 +22,11 @@ public class CodeRelationController {
         return ResponseEntity.ok(codeRelationService.findAll());
     }
 
-    // 부모 기준 자식 목록
+    // 부모 기준 자식 목록 - parentCodeId로 변경
     @GetMapping("/children")
     public ResponseEntity<List<CodeRelationDto>> getChildren(
-            @RequestParam String parentGroupCode,
-            @RequestParam String parentCode) {
-        return ResponseEntity.ok(codeRelationService.findChildren(parentGroupCode, parentCode));
+            @RequestParam Long parentCodeId) {
+        return ResponseEntity.ok(codeRelationService.findChildren(parentCodeId));
     }
 
     // 그룹 간 관계 목록 (예: COMPANY → DEPARTMENT 전체)

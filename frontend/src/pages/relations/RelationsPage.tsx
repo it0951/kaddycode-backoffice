@@ -95,7 +95,7 @@ export default function RelationsPage() {
             <Sidebar />
             <main style={{ flex: 1, padding: '32px', overflowY: 'auto' }}>
                 <div style={{ marginBottom: 28 }}>
-                    <h1 style={{ color: '#fff', fontSize: 26, fontWeight: 700, margin: 0 }}>조직 계층 관리</h1>
+                    <h1 style={{ color: '#fff', fontSize: 26, fontWeight: 700, margin: 0 }}>코드 계층 관계 관리</h1>
                     <p style={{ color: 'rgba(255,255,255,0.75)', marginTop: 6, fontSize: 14 }}>
                         코드 간 부모-자식 관계를 설정합니다
                     </p>
