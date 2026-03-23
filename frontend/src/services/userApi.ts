@@ -56,7 +56,11 @@ export const userApi = {
         api.post<User>(`/users/${id}/verification-code`),
 
 // 인증코드 검증 (public)
-    verifyEmail: (email: string, code: string) =>
-        api.post('/users/verify-email', { email, code }),
+verifyEmail: (email: string, code: string) =>
+    api.post<{ role: string; message?: string }>('/users/verify-email', { email, code }),
+
+// 인증 완료 후 테넌트 키 이메일 발송 (USER용)
+sendTenantKey: (email: string) =>
+    api.post<{ tenantApiKey: string; message?: string }>('/users/send-tenant-key', { email }),
 };
 

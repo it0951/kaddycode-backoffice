@@ -48,6 +48,20 @@ public class ChatHistory {
     @Column(columnDefinition = "TEXT")
     private String errorMessage;
 
+    // ── 26일차 추가 ──────────────────────────────────────────────────────────
+    @Column(length = 2000)
+    private String cachedQuestion;
+
+    @Column(length = 20)
+    private String responseSource;
+
+    @Column(length = 50)
+    private String provider;
+
+    @Column
+    private Integer elapsedMs;
+    // ────────────────────────────────────────────────────────────────────────
+
     @Column(nullable = false)
     private LocalDateTime createdAt;
 }

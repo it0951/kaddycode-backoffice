@@ -92,7 +92,7 @@ export default function HistoryPage() {
                         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                             <thead>
                             <tr style={{ background: '#f8f9ff', borderBottom: '2px solid #e8ecff' }}>
-                                {['#', '사용자', '질문', '모델', '응답시간', '토큰', '캐시', '오류'].map(h => (
+                                {['#', '사용자', '질문', '모델', '응답시간', '토큰', '캐시', '출처', '오류'].map(h => (
                                     <th key={h} style={{ padding: '12px 16px', textAlign: 'left', fontSize: 12, color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>{h}</th>
                                 ))}
                             </tr>
@@ -120,6 +120,18 @@ export default function HistoryPage() {
                                             {item.cacheHit ? '⚡HIT' : 'MISS'}
                                         </span>
                                     </td>
+                                    {/* 출처 셀 — 신규 추가 */}
+                                    <td style={{ padding: '12px 16px' }}>
+                                        {item.responseSource
+                                            ? <span style={{
+                                                padding: '2px 8px', borderRadius: 10, fontSize: 11, fontWeight: 600,
+                                                background: item.responseSource === 'QA_CACHE' ? '#fff8e1' : '#f0f4ff',
+                                                color: item.responseSource === 'QA_CACHE' ? '#f39c12' : '#6c7de0'
+                                            }}>
+                                                {item.responseSource === 'QA_CACHE' ? '💾 캐시' : '🤖 AI'}
+                                              </span>
+                                            : <span style={{ color: '#ccc', fontSize: 11 }}>-</span>}
+                                    </td>
                                     <td style={{ padding: '12px 16px' }}>
                                         {item.error && <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 11, fontWeight: 600, background: '#fff0ee', color: '#e17055' }}>🔴 오류</span>}
                                     </td>
@@ -143,7 +155,19 @@ export default function HistoryPage() {
                                 <button onClick={() => setSelected(null)} style={{ border: 'none', background: 'none', fontSize: 20, cursor: 'pointer', color: '#888' }}>✕</button>
                             </div>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 20 }}>
-                                {[['사용자', selected.userId], ['모델', selected.model], ['응답시간', selected.responseTimeMs != null ? `${selected.responseTimeMs.toLocaleString()}ms` : '-'], ['토큰 수', selected.tokenCount != null ? selected.tokenCount.toLocaleString() : '-'], ['캐시 히트', selected.cacheHit ? '⚡HIT' : 'MISS'], ['오류', selected.error ? `🔴 ${selected.errorMessage}` : '없음'], ['생성일시', selected.createdAt]].map(([label, value]) => (
+                                {[
+                                    ['사용자', selected.userId],
+                                    ['모델', selected.model],
+                                    ['응답시간', selected.responseTimeMs != null ? `${selected.responseTimeMs.toLocaleString()}ms` : '-'],
+                                    ['토큰 수', selected.tokenCount != null ? selected.tokenCount.toLocaleString() : '-'],
+                                    ['캐시 히트', selected.cacheHit ? '⚡HIT' : 'MISS'],
+                                    ['오류', selected.error ? `🔴 ${selected.errorMessage}` : '없음'],
+                                    ['생성일시', selected.createdAt],
+                                    // ── 26일차 추가 ──
+                                    ['출처', selected.responseSource === 'QA_CACHE' ? '💾 캐시' : selected.responseSource === 'AI_DIRECT' ? '🤖 AI' : '-'],
+                                    ['프로바이더', selected.provider ?? '-'],
+                                    ...(selected.cachedQuestion ? [['매칭된 원본 질문', selected.cachedQuestion]] : []),
+                                ].map(([label, value]) => (
                                     <div key={label} style={{ background: '#f8f9ff', borderRadius: 8, padding: 12 }}>
                                         <div style={{ fontSize: 11, color: '#888', marginBottom: 4 }}>{label}</div>
                                         <div style={{ fontSize: 13, fontWeight: 600, color: '#333', wordBreak: 'break-all' }}>{value}</div>

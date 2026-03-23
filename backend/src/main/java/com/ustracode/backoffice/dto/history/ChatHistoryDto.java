@@ -25,6 +25,12 @@ public class ChatHistoryDto {
         private boolean error;
         private String errorMessage;
         private String createdAt;
+        // ── 26일차 추가 ──────────────────────────────────
+        private String cachedQuestion;
+        private String responseSource;
+        private String provider;
+        private Integer elapsedMs;
+        // ─────────────────────────────────────────────────
 
         public static Response from(ChatHistory c) {
             return Response.builder()
@@ -40,6 +46,12 @@ public class ChatHistoryDto {
                     .error(c.isError())
                     .errorMessage(c.getErrorMessage())
                     .createdAt(c.getCreatedAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")))
+                    // ── 26일차 추가 ──────────────────────────────
+                    .cachedQuestion(c.getCachedQuestion())
+                    .responseSource(c.getResponseSource())
+                    .provider(c.getProvider())
+                    .elapsedMs(c.getElapsedMs())
+                    // ─────────────────────────────────────────────
                     .build();
         }
     }

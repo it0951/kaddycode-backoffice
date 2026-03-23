@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.stream.Collectors;
 
@@ -28,10 +29,12 @@ public class UserService {
     private final TenantRepository tenantRepository;
     private final PasswordEncoder passwordEncoder;
 
+    @Transactional(readOnly = true)  //
     public List<UserResponse> getAllUsers() {
         return userRepository.findAll().stream().map(UserResponse::from).collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)  //
     public PageResponse<UserResponse> getUsersPaged(
             int page, int size, String keyword, String role, Boolean active) {
         PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
@@ -131,7 +134,7 @@ public class UserService {
 
     // 인증코드 검증
     @Transactional
-    public UserResponse verifyEmail(String email, String code) {
+    public Map<String, Object> verifyEmail(String email, String code) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("사용자를 찾을 수 없습니다."));
         if (Boolean.TRUE.equals(user.getEmailVerified())) {
@@ -144,17 +147,56 @@ public class UserService {
                 LocalDateTime.now().isAfter(user.getVerificationCodeExpiresAt())) {
             throw new RuntimeException("인증코드가 만료되었습니다. 다시 발급해주세요.");
         }
+
         user.setEmailVerified(true);
         user.setVerificationCode(null);
         user.setVerificationCodeExpiresAt(null);
 
-        // 인증 완료 시 user의 조직(company+department+project)으로 Tenant 자동 연결
+        // 인증 완료 시 Tenant 자동 연결
         if (user.getCompany() != null && user.getDepartment() != null && user.getProject() != null) {
             tenantRepository.findByCompanyCodeAndDepartmentCodeAndProjectCode(
                     user.getCompany(), user.getDepartment(), user.getProject()
             ).ifPresent(user::setTenant);
         }
 
-        return UserResponse.from(userRepository.save(user));
+        userRepository.save(user);
+
+        return Map.of(
+                "message", "인증이 완료되었습니다.",
+                "role", user.getRole().name()
+        );
+    }
+
+    // ── 테넌트 키 발송 (인증 완료 USER용) ──────────────────────────────────────
+    @Transactional(readOnly = true)
+    public Map<String, Object> sendTenantKey(String email) {
+        // 1. 사용자 조회
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("사용자를 찾을 수 없습니다."));
+
+        // 2. 이메일 인증 완료 여부 확인
+        if (!Boolean.TRUE.equals(user.getEmailVerified())) {
+            throw new RuntimeException("이메일 인증이 완료되지 않았습니다.");
+        }
+
+        // 3. Tenant 연결 여부 확인
+        if (user.getTenant() == null) {
+            throw new RuntimeException("연결된 Tenant가 없습니다. 관리자에게 문의하세요.");
+        }
+
+        // 4. Tenant API Key 조회
+        String tenantApiKey = user.getTenant().getApiKey();
+        if (tenantApiKey == null || tenantApiKey.isBlank()) {
+            throw new RuntimeException("발급된 API Key가 없습니다. 관리자에게 문의하세요.");
+        }
+
+        // 5. TODO: 이메일 발송 (EmailService 구축 후 활성화)
+        // emailService.sendTenantKey(email, tenantApiKey);
+
+        // 6. 임시: 개발 단계에서 응답에 키 포함 (운영 시 제거 후 이메일만 발송)
+        return Map.of(
+                "message", "Tenant API Key가 발송되었습니다.",
+                "tenantApiKey", tenantApiKey
+        );
     }
 }

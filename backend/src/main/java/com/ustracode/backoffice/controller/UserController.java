@@ -85,4 +85,11 @@ public class UserController {
         try { return ResponseEntity.ok(userService.verifyEmail(req.get("email"), req.get("code"))); }
         catch (RuntimeException e) { return ResponseEntity.badRequest().body(Map.of("message", e.getMessage())); }
     }
+
+    // 테넌트 키 이메일 발송 (인증 완료 후 USER가 요청)
+    @PostMapping("/send-tenant-key")
+    public ResponseEntity<?> sendTenantKey(@RequestBody Map<String, String> req) {
+        try { return ResponseEntity.ok(userService.sendTenantKey(req.get("email"))); }
+        catch (RuntimeException e) { return ResponseEntity.badRequest().body(Map.of("message", e.getMessage())); }
+    }
 }

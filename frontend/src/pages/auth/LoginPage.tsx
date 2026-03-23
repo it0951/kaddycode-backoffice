@@ -15,8 +15,20 @@ export default function LoginPage() {
         setError('');
         try {
             const res = await axios.post('http://localhost:8080/api/auth/login', { email, password });
-            localStorage.setItem('token', res.data.token);
-            window.location.href = '/dashboard';
+            const token = res.data.token;
+            localStorage.setItem('token', token);
+
+            // JWT payload에서 role 추출
+            const payload = JSON.parse(atob(token.split('.')[1]));
+            const role = payload.role;
+
+            if (role === 'ADMIN') {
+                window.location.href = '/dashboard';
+            } else {
+                // USER 등 비관리자 → BackOffice 진입 불가, 인증 페이지로
+                localStorage.removeItem('token');
+                setError('BackOffice 접근 권한이 없습니다. UstraCode Extension을 통해 이용해주세요.');
+            }
         } catch {
             setError('이메일 또는 비밀번호가 올바르지 않습니다.');
         } finally {

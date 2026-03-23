@@ -8,6 +8,11 @@ export interface ChatHistoryItem {
     userMessage: string; assistantMessage: string; model: string;
     cacheHit: boolean; responseTimeMs: number | null; tokenCount: number | null;
     error: boolean; errorMessage: string | null; createdAt: string;
+    // ── 26일차 추가 ──
+    cachedQuestion: string | null;
+    responseSource: string | null;
+    provider: string | null;
+    elapsedMs: number | null;
 }
 export interface HistoryStats {
     total: number; cacheHitCount: number; errorCount: number; cacheHitRate: number;
