@@ -1,0 +1,7 @@
+﻿.idea/
+.git/
+target/
+*.md
+.gitignore
+.gitattributes
+dataSources/
