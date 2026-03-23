@@ -209,37 +209,56 @@ public class UserService {
 
     // 신규 사용자 인증코드 요청 (이메일 도메인으로 프로젝트 자동 조회)
     @Transactional
-    public Map<String, Object> requestVerification(String email) {
+    public Map<String, Object> requestVerification(String email, String selectedProjectCode) {
         if (email == null || !email.contains("@")) {
             throw new RuntimeException("유효하지 않은 이메일입니다.");
         }
 
-        // 1. 도메인 추출
         String domain = email.substring(email.indexOf('@') + 1);
 
-        // 2. DOMAIN_INFO 코드에서 도메인 조회
         Code domainCode = codeRepository.findByGroupCodeAndCode("DOMAIN_INFO", domain)
                 .orElseThrow(() -> new RuntimeException("등록되지 않은 도메인입니다: " + domain));
 
-        // 3. 도메인 → 프로젝트 관계 조회
         List<CodeRelation> relations = codeRelationRepository.findByParentCodeId(domainCode.getId());
         if (relations.isEmpty()) {
             throw new RuntimeException("도메인에 연결된 프로젝트가 없습니다.");
         }
-        Code projectCode = relations.get(0).getChildCode();
 
-        // 4. 프로젝트 → 부서 역방향 조회
+        // 프로젝트가 여러 개이고 선택 안 됐으면 목록 반환
+        if (relations.size() > 1 && (selectedProjectCode == null || selectedProjectCode.isBlank())) {
+            List<Map<String, String>> projects = relations.stream()
+                    .map(r -> Map.of(
+                            "code", r.getChildCode().getCode(),
+                            "name", r.getChildCode().getCodeName()
+                    ))
+                    .collect(Collectors.toList());
+            return Map.of(
+                    "requireProjectSelection", true,
+                    "projects", projects
+            );
+        }
+
+        // 프로젝트 결정
+        Code projectCode;
+        if (selectedProjectCode != null && !selectedProjectCode.isBlank()) {
+            projectCode = relations.stream()
+                    .map(CodeRelation::getChildCode)
+                    .filter(c -> c.getCode().equals(selectedProjectCode))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("선택한 프로젝트를 찾을 수 없습니다."));
+        } else {
+            projectCode = relations.get(0).getChildCode();
+        }
+
         List<CodeRelation> deptRelations = codeRelationRepository.findByChildCodeId(projectCode.getId());
         Code deptCode = deptRelations.isEmpty() ? null : deptRelations.get(0).getParentCode();
 
-        // 5. 부서 → 회사 역방향 조회
         Code companyCode = null;
         if (deptCode != null) {
             List<CodeRelation> companyRelations = codeRelationRepository.findByChildCodeId(deptCode.getId());
             companyCode = companyRelations.isEmpty() ? null : companyRelations.get(0).getParentCode();
         }
 
-        // 6. 기존 사용자 조회 또는 신규 생성
         final Code finalCompanyCode = companyCode;
         final Code finalDeptCode = deptCode;
         final Code finalProjectCode = projectCode;
@@ -263,13 +282,13 @@ public class UserService {
             throw new RuntimeException("이미 인증된 이메일입니다.");
         }
 
-        // 7. 인증코드 발급
         String code = String.format("%06d", new Random().nextInt(1000000));
         user.setVerificationCode(code);
         user.setVerificationCodeExpiresAt(LocalDateTime.now().plusMinutes(30));
         userRepository.save(user);
 
         return Map.of(
+                "requireProjectSelection", false,
                 "message", "인증코드가 발급되었습니다.",
                 "verificationCode", code,
                 "company", companyCode != null ? companyCode.getCodeName() : "",

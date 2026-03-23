@@ -64,9 +64,7 @@ export const userApi = {
         api.post<{ tenantApiKey: string; message?: string }>('/users/send-tenant-key', { email }),
 
     // 신규 사용자 인증코드 요청 (도메인 기반 자동 등록)
-    requestVerification: (email: string) =>
-        api.post<{ verificationCode: string; company: string; department: string; project: string; message: string }>(
-            '/users/request-verification', { email }
-        ),
+    requestVerification: (email: string, projectCode?: string) =>
+        api.post<any>('/users/request-verification', { email, projectCode }),
 };
 
