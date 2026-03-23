@@ -14,10 +14,8 @@ export interface CodeRelationDto {
 }
 
 export interface CodeRelationRequest {
-    parentGroupCode: string;
-    parentCode: string;
-    childGroupCode: string;
-    childCode: string;
+    parentCodeId: number;
+    childCodeId: number;
 }
 
 export const codeRelationApi = {

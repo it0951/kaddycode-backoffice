@@ -45,6 +45,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/code-relations/**").authenticated()  // ← 추가
                         .requestMatchers("/api/users/verify-email").permitAll()
                         .requestMatchers("/api/users/send-tenant-key").permitAll()  // ← 추가
+                        .requestMatchers("/api/users/request-verification").permitAll()
+                        .requestMatchers("/api/users/request-verification").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

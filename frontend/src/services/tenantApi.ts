@@ -25,9 +25,15 @@ export interface Tenant {
     id: number;
     name: string;
     apiKey: string;
+    companyCodeId: number | null;    // ← 추가
     company: string;
+    companyName: string;             // ← 추가
+    departmentCodeId: number | null; // ← 추가
     department: string;
+    departmentName: string;          // ← 추가
+    projectCodeId: number | null;    // ← 추가
     project: string;
+    projectName: string;             // ← 추가
     aiProvider: string;
     aiModel: string;
     internalServerUrl: string;
@@ -38,13 +44,16 @@ export interface Tenant {
 
 export interface CreateTenantRequest {
     name: string;
+    companyCodeId?: number;    // ← 추가
+    departmentCodeId?: number; // ← 추가
+    projectCodeId?: number;    // ← 추가
     company?: string;
     department?: string;
     project?: string;
     aiProvider: string;
     aiModel: string;
     internalServerUrl: string;
-    active?: boolean;        // ← 추가
+    active?: boolean;
     apiKeys?: TenantApiKeyRequest[];
 }
 

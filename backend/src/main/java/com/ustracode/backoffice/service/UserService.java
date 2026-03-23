@@ -14,6 +14,11 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.ustracode.backoffice.domain.code.CodeRelation;
+import com.ustracode.backoffice.domain.code.CodeRelationRepository;
+import com.ustracode.backoffice.repository.CodeRepository;
+import java.util.UUID;
+import com.ustracode.backoffice.domain.entity.Code;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -28,6 +33,8 @@ public class UserService {
     private final UserRepository userRepository;
     private final TenantRepository tenantRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CodeRepository codeRepository;
+    private final CodeRelationRepository codeRelationRepository;
 
     @Transactional(readOnly = true)  //
     public List<UserResponse> getAllUsers() {
@@ -197,6 +204,77 @@ public class UserService {
         return Map.of(
                 "message", "Tenant API Key가 발송되었습니다.",
                 "tenantApiKey", tenantApiKey
+        );
+    }
+
+    // 신규 사용자 인증코드 요청 (이메일 도메인으로 프로젝트 자동 조회)
+    @Transactional
+    public Map<String, Object> requestVerification(String email) {
+        if (email == null || !email.contains("@")) {
+            throw new RuntimeException("유효하지 않은 이메일입니다.");
+        }
+
+        // 1. 도메인 추출
+        String domain = email.substring(email.indexOf('@') + 1);
+
+        // 2. DOMAIN_INFO 코드에서 도메인 조회
+        Code domainCode = codeRepository.findByGroupCodeAndCode("DOMAIN_INFO", domain)
+                .orElseThrow(() -> new RuntimeException("등록되지 않은 도메인입니다: " + domain));
+
+        // 3. 도메인 → 프로젝트 관계 조회
+        List<CodeRelation> relations = codeRelationRepository.findByParentCodeId(domainCode.getId());
+        if (relations.isEmpty()) {
+            throw new RuntimeException("도메인에 연결된 프로젝트가 없습니다.");
+        }
+        Code projectCode = relations.get(0).getChildCode();
+
+        // 4. 프로젝트 → 부서 역방향 조회
+        List<CodeRelation> deptRelations = codeRelationRepository.findByChildCodeId(projectCode.getId());
+        Code deptCode = deptRelations.isEmpty() ? null : deptRelations.get(0).getParentCode();
+
+        // 5. 부서 → 회사 역방향 조회
+        Code companyCode = null;
+        if (deptCode != null) {
+            List<CodeRelation> companyRelations = codeRelationRepository.findByChildCodeId(deptCode.getId());
+            companyCode = companyRelations.isEmpty() ? null : companyRelations.get(0).getParentCode();
+        }
+
+        // 6. 기존 사용자 조회 또는 신규 생성
+        final Code finalCompanyCode = companyCode;
+        final Code finalDeptCode = deptCode;
+        final Code finalProjectCode = projectCode;
+
+        User user = userRepository.findByEmail(email).orElseGet(() -> {
+            User newUser = User.builder()
+                    .email(email)
+                    .password(passwordEncoder.encode(UUID.randomUUID().toString()))
+                    .name(email.split("@")[0])
+                    .company(finalCompanyCode != null ? finalCompanyCode.getCode() : null)
+                    .department(finalDeptCode != null ? finalDeptCode.getCode() : null)
+                    .project(finalProjectCode.getCode())
+                    .role(User.Role.USER)
+                    .active(true)
+                    .emailVerified(false)
+                    .build();
+            return userRepository.save(newUser);
+        });
+
+        if (Boolean.TRUE.equals(user.getEmailVerified())) {
+            throw new RuntimeException("이미 인증된 이메일입니다.");
+        }
+
+        // 7. 인증코드 발급
+        String code = String.format("%06d", new Random().nextInt(1000000));
+        user.setVerificationCode(code);
+        user.setVerificationCodeExpiresAt(LocalDateTime.now().plusMinutes(30));
+        userRepository.save(user);
+
+        return Map.of(
+                "message", "인증코드가 발급되었습니다.",
+                "verificationCode", code,
+                "company", companyCode != null ? companyCode.getCodeName() : "",
+                "department", deptCode != null ? deptCode.getCodeName() : "",
+                "project", projectCode.getCodeName()
         );
     }
 }

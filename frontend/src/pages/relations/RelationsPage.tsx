@@ -5,11 +5,12 @@ import type { CodeRelationDto, CodeRelationRequest } from '../../services/codeRe
 import { codeGroupApi, codeApi } from '../../services/codeApi';
 
 interface CodeGroupOption { id: number; groupCode: string; groupName: string; }
-interface CodeOption { code: string; codeName: string; }
+interface CodeOption { id: number; code: string; codeName: string; }
 
 const GROUP_PAIRS = [
     { label: '회사 → 부서', parentGroup: 'COMPANY', childGroup: 'DEPARTMENT' },
     { label: '부서 → 프로젝트', parentGroup: 'DEPARTMENT', childGroup: 'PROJECT' },
+    { label: '도메인 → 프로젝트', parentGroup: 'DOMAIN_INFO', childGroup: 'PROJECT' },
     { label: 'AI Provider → AI Model', parentGroup: 'AI_PROVIDER', childGroup: 'AI_MODEL' },
 ];
 
@@ -20,8 +21,7 @@ export default function RelationsPage() {
     const [parentCodes, setParentCodes] = useState<CodeOption[]>([]);
     const [childCodes, setChildCodes] = useState<CodeOption[]>([]);
     const [form, setForm] = useState<CodeRelationRequest>({
-        parentGroupCode: GROUP_PAIRS[0].parentGroup, parentCode: '',
-        childGroupCode: GROUP_PAIRS[0].childGroup, childCode: '',
+        parentCodeId: 0, childCodeId: 0,
     });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -39,22 +39,22 @@ export default function RelationsPage() {
     const loadParentCodes = async () => {
         const g = groups.find(g => g.groupCode === selectedPair.parentGroup);
         if (!g) return;
-        try { const res = await codeApi.getByGroupId(g.id); setParentCodes(res.data.map((c: any) => ({ code: c.code, codeName: c.codeName }))); } catch {}
+        try { const res = await codeApi.getByGroupId(g.id); setParentCodes(res.data.map((c: any) => ({ id: c.id, code: c.code, codeName: c.codeName }))); } catch {}
     };
     const loadChildCodes = async () => {
         const g = groups.find(g => g.groupCode === selectedPair.childGroup);
         if (!g) return;
-        try { const res = await codeApi.getByGroupId(g.id); setChildCodes(res.data.map((c: any) => ({ code: c.code, codeName: c.codeName }))); } catch {}
+        try { const res = await codeApi.getByGroupId(g.id); setChildCodes(res.data.map((c: any) => ({ id: c.id, code: c.code, codeName: c.codeName }))); } catch {}
     };
     const handlePairChange = (pair: typeof GROUP_PAIRS[0]) => {
         setSelectedPair(pair);
-        setForm({ parentGroupCode: pair.parentGroup, parentCode: '', childGroupCode: pair.childGroup, childCode: '' });
+        setForm({ parentCodeId: 0, childCodeId: 0 });
         setError('');
     };
     const handleCreate = async () => {
-        if (!form.parentCode || !form.childCode) { setError('부모 코드와 자식 코드를 모두 선택하세요.'); return; }
+        if (!form.parentCodeId || !form.childCodeId) { setError('부모 코드와 자식 코드를 모두 선택하세요.'); return; }
         setLoading(true); setError('');
-        try { await codeRelationApi.create(form); setForm(f => ({ ...f, parentCode: '', childCode: '' })); await loadRelations(); }
+        try { await codeRelationApi.create(form); setForm({ parentCodeId: 0, childCodeId: 0 }); await loadRelations(); }
         catch (e: any) { setError(e.response?.data?.message || '등록 실패'); }
         finally { setLoading(false); }
     };
@@ -96,10 +96,10 @@ export default function RelationsPage() {
                             <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#475569', marginBottom: 7 }}>
                                 {selectedPair.label.split('→')[0].trim()} (부모)
                             </label>
-                            <select value={form.parentCode} onChange={e => setForm(f => ({ ...f, parentCode: e.target.value }))}
+                            <select value={form.parentCodeId || ''} onChange={e => setForm(f => ({ ...f, parentCodeId: Number(e.target.value) }))}
                                     style={{ width: '100%', padding: '11px 14px', borderRadius: 10, border: '1.5px solid #e2e8f0', fontSize: 14, outline: 'none', background: '#fafbff', color: '#0f172a', boxSizing: 'border-box' }}>
                                 <option value=''>선택하세요</option>
-                                {parentCodes.map(c => <option key={c.code} value={c.code}>{c.codeName} ({c.code})</option>)}
+                                {parentCodes.map(c => <option key={c.id} value={c.id}>{c.codeName} ({c.code})</option>)}
                             </select>
                         </div>
 
@@ -109,10 +109,10 @@ export default function RelationsPage() {
                             <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#475569', marginBottom: 7 }}>
                                 {selectedPair.label.split('→')[1].trim()} (자식)
                             </label>
-                            <select value={form.childCode} onChange={e => setForm(f => ({ ...f, childCode: e.target.value }))}
+                            <select value={form.childCodeId || ''} onChange={e => setForm(f => ({ ...f, childCodeId: Number(e.target.value) }))}
                                     style={{ width: '100%', padding: '11px 14px', borderRadius: 10, border: '1.5px solid #e2e8f0', fontSize: 14, outline: 'none', background: '#fafbff', color: '#0f172a', boxSizing: 'border-box' }}>
                                 <option value=''>선택하세요</option>
-                                {childCodes.map(c => <option key={c.code} value={c.code}>{c.codeName} ({c.code})</option>)}
+                                {childCodes.map(c => <option key={c.id} value={c.id}>{c.codeName} ({c.code})</option>)}
                             </select>
                         </div>
 

@@ -247,9 +247,17 @@ export default function TenantPage() {
     const handleEditOpen = (t: Tenant) => {
         setEditTarget(t);
         setEditForm({
-            name: t.name, company: t.company || '', department: t.department || '',
-            project: t.project || '', aiProvider: t.aiProvider, aiModel: t.aiModel,
-            internalServerUrl: t.internalServerUrl || '', active: t.active,
+            name: t.name,
+            companyCodeId: t.companyCodeId || undefined,    // ← 추가
+            departmentCodeId: t.departmentCodeId || undefined, // ← 추가
+            projectCodeId: t.projectCodeId || undefined,    // ← 추가
+            company: t.company || '',
+            department: t.department || '',
+            project: t.project || '',
+            aiProvider: t.aiProvider,
+            aiModel: t.aiModel,
+            internalServerUrl: t.internalServerUrl || '',
+            active: t.active,
         });
     };
 
@@ -567,13 +575,22 @@ export default function TenantPage() {
                             </div>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
                                 <CodeSelect label="회사" value={editForm.company || ''} codes={companyCodes}
-                                            onChange={v => setEditForm(p => ({ ...p, company: v, department: '', project: '' }))} />
+                                            onChange={v => {
+                                                const found = companyCodes.find(c => c.code === v);
+                                                setEditForm(p => ({ ...p, company: v, companyCodeId: found?.id, department: '', departmentCodeId: undefined, project: '', projectCodeId: undefined }));
+                                            }} />
                                 <CodeSelect label="부서" value={editForm.department || ''} codes={editFilteredDeptCodes.length > 0 ? editFilteredDeptCodes : departmentCodes}
-                                            onChange={v => setEditForm(p => ({ ...p, department: v, project: '' }))} />
+                                            onChange={v => {
+                                                const found = (editFilteredDeptCodes.length > 0 ? editFilteredDeptCodes : departmentCodes).find(c => c.code === v);
+                                                setEditForm(p => ({ ...p, department: v, departmentCodeId: found?.id, project: '', projectCodeId: undefined }));
+                                            }} />
                             </div>
                             <div style={{ marginBottom: 16 }}>
                                 <CodeSelect label="프로젝트" value={editForm.project || ''} codes={editFilteredProjCodes.length > 0 ? editFilteredProjCodes : projectCodes}
-                                            onChange={v => setEditForm(p => ({ ...p, project: v }))} />
+                                            onChange={v => {
+                                                const found = (editFilteredProjCodes.length > 0 ? editFilteredProjCodes : projectCodes).find(c => c.code === v);
+                                                setEditForm(p => ({ ...p, project: v, projectCodeId: found?.id }));
+                                            }} />
                             </div>
                             <div style={{ marginBottom: 24, background: '#f8f9ff', borderRadius: 10, padding: '14px 16px', border: '1px solid #e8eeff' }}>
                                 <div style={{ fontSize: 13, fontWeight: 700, color: '#1E6FFF', marginBottom: 8 }}>AI Provider / Model 설정</div>

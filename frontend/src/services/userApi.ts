@@ -55,12 +55,18 @@ export const userApi = {
     issueVerificationCode: (id: number) =>
         api.post<User>(`/users/${id}/verification-code`),
 
-// 인증코드 검증 (public)
-verifyEmail: (email: string, code: string) =>
-    api.post<{ role: string; message?: string }>('/users/verify-email', { email, code }),
+    // 인증코드 검증 (public)
+    verifyEmail: (email: string, code: string) =>
+        api.post<{ role: string; message?: string }>('/users/verify-email', { email, code }),
 
-// 인증 완료 후 테넌트 키 이메일 발송 (USER용)
-sendTenantKey: (email: string) =>
-    api.post<{ tenantApiKey: string; message?: string }>('/users/send-tenant-key', { email }),
+    // 인증 완료 후 테넌트 키 이메일 발송 (USER용)
+    sendTenantKey: (email: string) =>
+        api.post<{ tenantApiKey: string; message?: string }>('/users/send-tenant-key', { email }),
+
+    // 신규 사용자 인증코드 요청 (도메인 기반 자동 등록)
+    requestVerification: (email: string) =>
+        api.post<{ verificationCode: string; company: string; department: string; project: string; message: string }>(
+            '/users/request-verification', { email }
+        ),
 };
 
