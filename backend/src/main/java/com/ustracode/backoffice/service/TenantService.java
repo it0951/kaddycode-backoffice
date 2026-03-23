@@ -202,4 +202,11 @@ public class TenantService {
         if (req.getActive() != null) key.setActive(req.getActive());
         return TenantApiKeyDto.from(tenantApiKeyRepository.save(key));
     }
+
+    @Transactional(readOnly = true)
+    public TenantDto.Response verifyByApiKey(String apiKey) {
+        Tenant tenant = tenantRepository.findByApiKey(apiKey)
+                .orElseThrow(() -> new RuntimeException("Invalid API Key"));
+        return TenantDto.Response.withApiKeys(tenant, getApiKeys(tenant.getId()));
+    }
 }

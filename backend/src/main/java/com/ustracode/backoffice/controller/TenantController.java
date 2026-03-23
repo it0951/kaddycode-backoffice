@@ -65,11 +65,11 @@ public class TenantController {
 
     @GetMapping("/verify")
     public ResponseEntity<TenantDto.Response> verifyApiKey(@RequestParam String apiKey) {
-        return tenantRepository.findByApiKey(apiKey)
-                .map(t -> ResponseEntity.ok(
-                        TenantDto.Response.withApiKeys(t, tenantService.getApiKeys(t.getId()))
-                ))
-                .orElse(ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());
+        try {
+            return ResponseEntity.ok(tenantService.verifyByApiKey(apiKey));
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
     }
 
     // ── TenantApiKey CRUD ─────────────────────────────────────────
