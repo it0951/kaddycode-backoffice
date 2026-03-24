@@ -23,7 +23,7 @@ interface ApiKeyItem {
 const INIT_FORM: CreateTenantRequest = {
     name: '', company: '', department: '', project: '',
     aiProvider: '', aiModel: '',
-    internalServerUrl: 'http://localhost:8081',
+    internalServerUrl: import.meta.env.VITE_INTERNAL_SERVER_URL || 'http://localhost:8081',
 };
 
 const PROVIDER_COLOR: Record<string, string> = {

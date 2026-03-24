@@ -14,7 +14,7 @@ export default function LoginPage() {
         setLoading(true);
         setError('');
         try {
-            const res = await axios.post('http://localhost:8080/api/auth/login', { email, password });
+            const res = await axios.post(`${import.meta.env.VITE_API_URL}/api/auth/login`, { email, password });
             const token = res.data.token;
             localStorage.setItem('token', token);
 
