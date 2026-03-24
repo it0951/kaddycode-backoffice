@@ -10,6 +10,7 @@ import com.ustracode.backoffice.dto.tenant.TenantDto;
 import com.ustracode.backoffice.repository.CodeRepository;
 import com.ustracode.backoffice.repository.TenantApiKeyRepository;
 import com.ustracode.backoffice.repository.TenantRepository;
+import com.ustracode.backoffice.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -29,6 +30,7 @@ public class TenantService {
     private final TenantRepository tenantRepository;
     private final TenantApiKeyRepository tenantApiKeyRepository;
     private final CodeRepository codeRepository;
+    private final UserRepository userRepository;
 
     // ── Tenant CRUD ───────────────────────────────────────────────
 
@@ -204,9 +206,17 @@ public class TenantService {
     }
 
     @Transactional(readOnly = true)
-    public TenantDto.Response verifyByApiKey(String apiKey) {
+    public TenantDto.Response verifyByApiKey(String apiKey, String email) {
         Tenant tenant = tenantRepository.findByApiKey(apiKey)
                 .orElseThrow(() -> new RuntimeException("Invalid API Key"));
+
+        if (email != null && !email.isBlank()) {
+            boolean belongs = userRepository.existsByEmailAndTenant_Id(email, tenant.getId());
+            if (!belongs) {
+                throw new RuntimeException("User does not belong to this tenant");
+            }
+        }
+
         return TenantDto.Response.withApiKeys(tenant, getApiKeys(tenant.getId()));
     }
 }

@@ -64,9 +64,11 @@ public class TenantController {
     }
 
     @GetMapping("/verify")
-    public ResponseEntity<TenantDto.Response> verifyApiKey(@RequestParam String apiKey) {
+    public ResponseEntity<TenantDto.Response> verifyApiKey(
+            @RequestParam String apiKey,
+            @RequestParam(required = false) String email) {
         try {
-            return ResponseEntity.ok(tenantService.verifyByApiKey(apiKey));
+            return ResponseEntity.ok(tenantService.verifyByApiKey(apiKey, email));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
