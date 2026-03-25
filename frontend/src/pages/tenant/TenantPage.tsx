@@ -289,9 +289,14 @@ export default function TenantPage() {
     const handleApiKeySave = async () => {
         if (!apiKeyTarget) return;
         setApiKeyError('');
+
+        if (editingApiKeyId === null) {
+            if (!apiKeyForm.provider) { setApiKeyError('Provider를 선택해주세요.'); return; }
+            if (!apiKeyForm.model) { setApiKeyError('Model을 선택해주세요.'); return; }
+        }
+
         try {
             if (editingApiKeyId !== null) {
-                // 수정 모드: API Key, API URL, active만 수정
                 await tenantApi.updateApiKey(apiKeyTarget.id, editingApiKeyId, {
                     apiKey: apiKeyForm.apiKey,
                     apiUrl: apiKeyForm.apiUrl,
@@ -299,8 +304,20 @@ export default function TenantPage() {
                 });
                 setEditingApiKeyId(null);
             } else {
-                // 추가 모드
-                await tenantApi.saveApiKey(apiKeyTarget.id, apiKeyForm);
+                const providerCode = providerCodes.find(c => c.code === apiKeyForm.provider);
+                const modelCode = (apiKeyFilteredModelCodes.length > 0 ? apiKeyFilteredModelCodes : modelCodes)
+                    .find(c => c.code === apiKeyForm.model);
+
+                if (!providerCode?.id || !modelCode?.id) {
+                    setApiKeyError(`코드 ID를 찾을 수 없습니다. provider=${apiKeyForm.provider}(${providerCode?.id}), model=${apiKeyForm.model}(${modelCode?.id})`);
+                    return;
+                }
+
+                await tenantApi.saveApiKey(apiKeyTarget.id, {
+                    ...apiKeyForm,
+                    providerCodeId: providerCode.id,
+                    modelCodeId: modelCode.id,
+                });
             }
             fetchData();
             setApiKeyForm({ provider: 'OLLAMA', apiKey: '', apiUrl: '', model: '', active: true });

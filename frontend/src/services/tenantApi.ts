@@ -14,10 +14,12 @@ export interface TenantApiKey {
 }
 
 export interface TenantApiKeyRequest {
+    providerCodeId?: number;  // ← 추가
+    modelCodeId?: number;     // ← 추가
     provider: string;
     apiKey: string;
     apiUrl: string;
-    model: string;      // ← 추가
+    model: string;
     active?: boolean;
 }
 
