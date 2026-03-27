@@ -194,20 +194,53 @@ export default function VerifyPage() {
                 {/* STEP 4: 완료 */}
                 {step === 'done' && (
                     <div style={{ textAlign: 'center' }}>
-                        <div style={{ fontSize: 56, marginBottom: 16 }}>✅</div>
+                        <div style={{ fontSize: 56, marginBottom: 16 }}>OK</div>
                         <h2 style={{ fontSize: 20, fontWeight: 700, color: '#1a1a2e', margin: '0 0 12px' }}>인증 완료!</h2>
-                        <p style={{ fontSize: 14, color: '#94a3b8', margin: '0 0 24px' }}>UstraCode Extension에 아래 API Key를 입력하세요.</p>
+                        <p style={{ fontSize: 14, color: '#94a3b8', margin: '0 0 24px' }}>아래 정보를 UstraCode Extension에 입력하세요.</p>
+
                         {tenantKey && (
-                            <div style={{ background: '#f0fff8', border: '1.5px solid #6fcf97', borderRadius: 12, padding: '16px 18px', marginBottom: 20, textAlign: 'left' }}>
-                                <div style={{ fontSize: 12, fontWeight: 700, color: '#27ae60', marginBottom: 8 }}>🔑 Tenant API Key</div>
+                            <div style={{ background: '#f0fff8', border: '1.5px solid #6fcf97', borderRadius: 12, padding: '16px 18px', marginBottom: 16, textAlign: 'left' }}>
+                                <div style={{ fontSize: 12, fontWeight: 700, color: '#27ae60', marginBottom: 8 }}>Tenant API Key</div>
                                 <div style={{ fontFamily: 'monospace', fontSize: 13, color: '#1a1a2e', wordBreak: 'break-all' }}>{tenantKey}</div>
                             </div>
                         )}
+
+                        <div style={{ background: '#f0f7ff', border: '1.5px solid #bfdbfe', borderRadius: 12, padding: '16px 18px', marginBottom: 16, textAlign: 'left' }}>
+                            <div style={{ fontSize: 12, fontWeight: 700, color: '#1E6FFF', marginBottom: 8 }}>Internal Server URL</div>
+                            <div style={{ fontFamily: 'monospace', fontSize: 13, color: '#1a1a2e', wordBreak: 'break-all' }}>
+                                https://dell-ustracode-in.deepbird.com
+                            </div>
+                        </div>
+
+                        <div style={{ background: '#faf5ff', border: '1.5px solid #d8b4fe', borderRadius: 12, padding: '16px 18px', marginBottom: 20, textAlign: 'left' }}>
+                            <div style={{ fontSize: 12, fontWeight: 700, color: '#7c3aed', marginBottom: 8 }}>VS Code Extension 설치</div>
+                            <div style={{ fontSize: 13, color: '#555', marginBottom: 12, lineHeight: 1.6 }}>
+                                VSIX 파일을 다운로드 후 VS Code에서 설치하세요.
+                            </div>
+                            <button
+                                onClick={() => { window.location.href = 'https://dell-ustracode-in.deepbird.com/api/extension/download'; }}
+                                style={{
+                                    padding: '10px 20px',
+                                    background: 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
+                                    color: '#fff', borderRadius: 10, fontSize: 14, fontWeight: 700,
+                                    border: 'none', cursor: 'pointer',
+                                    boxShadow: '0 4px 12px rgba(124,58,237,0.3)',
+                                }}
+                            >
+                                VSIX 다운로드
+                            </button>
+                        </div>
+
                         <div style={{ background: '#f8f9ff', borderRadius: 12, padding: '14px 18px', fontSize: 13, color: '#555', lineHeight: 1.8, textAlign: 'left' }}>
-                            <strong style={{ color: '#1E6FFF' }}>VS Code Extension 연결 방법</strong><br />
-                            1. VS Code에서 UstraCode 확장 열기<br />
-                            2. 이메일 + 위 API Key 입력<br />
-                            3. 인증 버튼 클릭
+                            <strong style={{ color: '#1E6FFF' }}>VS Code Extension 설정 순서</strong>
+                            <br />
+                            1. VSIX 다운로드 후 VS Code에서 설치
+                            <br />
+                            2. UstraCode 패널 열기 - 설정 아이콘 클릭
+                            <br />
+                            3. Internal Server URL + Tenant API Key 입력
+                            <br />
+                            4. 인증 버튼 클릭
                         </div>
                     </div>
                 )}
