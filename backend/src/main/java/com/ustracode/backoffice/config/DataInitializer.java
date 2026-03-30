@@ -9,6 +9,7 @@ import com.ustracode.backoffice.repository.UserRepository;
 import com.ustracode.backoffice.service.MaskingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -26,6 +27,15 @@ public class DataInitializer implements ApplicationRunner {
     private final CodeGroupRepository codeGroupRepository;
     private final CodeRepository codeRepository;
 
+    @Value("${admin.email}")
+    private String adminEmail;
+
+    @Value("${admin.password}")
+    private String adminPassword;
+
+    @Value("${admin.name}")
+    private String adminName;
+
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
@@ -34,18 +44,17 @@ public class DataInitializer implements ApplicationRunner {
         initCodeGroups();
     }
 
-    // ── 기존 로직 유지 ────────────────────────────────────────────
     private void initAdminUser() {
-        if (userRepository.findByEmail("admin@ustracode.com").isEmpty()) {
+        if (userRepository.findByEmail(adminEmail).isEmpty()) {
             User admin = User.builder()
-                    .email("admin@ustracode.com")
-                    .password(passwordEncoder.encode("admin1234!"))
-                    .name("관리자")
+                    .email(adminEmail)
+                    .password(passwordEncoder.encode(adminPassword))
+                    .name(adminName)
                     .role(User.Role.ADMIN)
                     .active(true)
                     .build();
             userRepository.save(admin);
-            log.info("Admin user created: admin@ustracode.com");
+            log.info("Admin user created: {}", adminEmail);
         }
     }
 
