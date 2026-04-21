@@ -11,10 +11,10 @@ RUN ./mvnw clean package -DskipTests -q
 # Stage 2: Runtime
 FROM eclipse-temurin:21-jre-alpine AS runtime
 WORKDIR /app
-RUN addgroup -S ustracode && adduser -S ustracode -G ustracode
+RUN addgroup -S kaddycode && adduser -S kaddycode -G kaddycode
 COPY --from=builder /build/target/backoffice-0.0.1-SNAPSHOT.jar app.jar
-RUN chown ustracode:ustracode app.jar
-USER ustracode
+RUN chown kaddycode:kaddycode app.jar
+USER kaddycode
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
     CMD wget -qO- http://localhost:8080/api/health || exit 1

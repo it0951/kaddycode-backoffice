@@ -8,11 +8,11 @@
 		<version>3.5.11</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>com.ustracode</groupId>
+	<groupId>com.kaddycode</groupId>
 	<artifactId>backoffice</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>backoffice</name>
-	<description>UstraCode BackOffice Server</description>
+	<description>KaddyCode BackOffice Server</description>
 	<url/>
 	<licenses>
 		<license/>

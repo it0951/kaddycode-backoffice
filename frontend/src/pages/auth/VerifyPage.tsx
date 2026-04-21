@@ -196,7 +196,7 @@ export default function VerifyPage() {
                     <div style={{ textAlign: 'center' }}>
                         <div style={{ fontSize: 56, marginBottom: 16 }}>OK</div>
                         <h2 style={{ fontSize: 20, fontWeight: 700, color: '#1a1a2e', margin: '0 0 12px' }}>인증 완료!</h2>
-                        <p style={{ fontSize: 14, color: '#94a3b8', margin: '0 0 24px' }}>아래 정보를 UstraCode Extension에 입력하세요.</p>
+                        <p style={{ fontSize: 14, color: '#94a3b8', margin: '0 0 24px' }}>아래 정보를 KaddyCode Extension에 입력하세요.</p>
 
                         {tenantKey && (
                             <div style={{ background: '#f0fff8', border: '1.5px solid #6fcf97', borderRadius: 12, padding: '16px 18px', marginBottom: 16, textAlign: 'left' }}>
@@ -208,7 +208,7 @@ export default function VerifyPage() {
                         <div style={{ background: '#f0f7ff', border: '1.5px solid #bfdbfe', borderRadius: 12, padding: '16px 18px', marginBottom: 16, textAlign: 'left' }}>
                             <div style={{ fontSize: 12, fontWeight: 700, color: '#1E6FFF', marginBottom: 8 }}>Internal Server URL</div>
                             <div style={{ fontFamily: 'monospace', fontSize: 13, color: '#1a1a2e', wordBreak: 'break-all' }}>
-                                https://dell-ustracode-in.deepbird.com
+                                https://dell-kaddycode-in.deepbird.com
                             </div>
                         </div>
 
@@ -218,7 +218,7 @@ export default function VerifyPage() {
                                 VSIX 파일을 다운로드 후 VS Code에서 설치하세요.
                             </div>
                             <button
-                                onClick={() => { window.location.href = 'https://dell-ustracode-in.deepbird.com/api/extension/download'; }}
+                                onClick={() => { window.location.href = 'https://dell-kaddycode-in.deepbird.com/api/extension/download'; }}
                                 style={{
                                     padding: '10px 20px',
                                     background: 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
@@ -236,7 +236,7 @@ export default function VerifyPage() {
                             <br />
                             1. VSIX 다운로드 후 VS Code에서 설치
                             <br />
-                            2. UstraCode 패널 열기 - 설정 아이콘 클릭
+                            2. KaddyCode 패널 열기 - 설정 아이콘 클릭
                             <br />
                             3. Internal Server URL + Tenant API Key 입력
                             <br />

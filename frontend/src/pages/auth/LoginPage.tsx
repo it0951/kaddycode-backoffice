@@ -27,7 +27,7 @@ export default function LoginPage() {
             } else {
                 // USER 등 비관리자 → BackOffice 진입 불가, 인증 페이지로
                 localStorage.removeItem('token');
-                setError('BackOffice 접근 권한이 없습니다. UstraCode Extension을 통해 이용해주세요.');
+                setError('BackOffice 접근 권한이 없습니다. KaddyCode Extension을 통해 이용해주세요.');
             }
         } catch {
             setError('이메일 또는 비밀번호가 올바르지 않습니다.');
@@ -60,7 +60,7 @@ export default function LoginPage() {
                             type="email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            placeholder="userid@ustracode.com"
+                            placeholder="userid@kaddycode.com"
                             style={styles.input}
                             required
                         />
@@ -95,7 +95,7 @@ export default function LoginPage() {
                 </form>
 
                 {/* 하단 힌트 */}
-                <p style={styles.hint}>UstraCode BackOffice v1.0</p>
+                <p style={styles.hint}>KaddyCode BackOffice v1.0</p>
             </div>
         </div>
     );
